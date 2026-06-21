@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1e3a5f">
+    <meta name="description" content="Vidhya Vahan - LNCT Campus Bus Tracking for Students">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Vidhya Vahan</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/jpeg" href="img/logo.jpg">
+    <link rel="apple-touch-icon" href="img/logo.jpg">
+    <link rel="stylesheet" href="css/app.css">
+    <style>
+        /* Critical inline CSS for instant first paint */
+        body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f6fa;color:#1e293b}
+        .app-loading{display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:1rem}
+        .app-loading img{width:120px;height:120px;object-fit:contain;border-radius:24px}
+        .app-loading .pulse{animation:pulse 1.5s ease-in-out infinite}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="app-loading">
+            <img src="img/logo.jpg" alt="Vidhya Vahan" width="120" height="120">
+            <p class="pulse">Loading...</p>
+        </div>
+    </div>
+    <script src="js/app.js"></script>
+</body>
+</html>

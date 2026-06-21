@@ -1,0 +1,4658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vidhya Vahan - College Bus Tracking</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #10b981;
+            --accent: #f59e0b;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --darker: #0a0f1c;
+            --light: #f8fafc;
+            --gray: #64748b;
+            --card-bg: #1e293b;
+            --card-hover: #334155;
+        }
+
+        /* Light Theme Variables */
+        [data-theme="light"] {
+            --dark: #f1f5f9;
+            --darker: #e2e8f0;
+            --light: #0f172a;
+            --gray: #475569;
+            --card-bg: #ffffff;
+            --card-hover: #f8fafc;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--darker), var(--dark));
+            color: var(--light);
+            min-height: 100vh;
+            line-height: 1.6;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Theme Toggle - Moved to header */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .theme-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .theme-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--card-bg);
+            transition: .4s;
+            border-radius: 34px;
+            border: 1px solid var(--gray);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background: var(--light);
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        .slider .fa-moon {
+            position: absolute;
+            top: 7px;
+            left: 8px;
+            font-size: 12px;
+            color: var(--dark);
+        }
+
+        .slider .fa-sun {
+            position: absolute;
+            top: 7px;
+            right: 8px;
+            font-size: 12px;
+            color: var(--light);
+        }
+
+        /* Removed Dark Mode Button - Now using toggle in header */
+
+        /* Animated Heading Styles */
+        .animated-heading {
+            background: linear-gradient(90deg, #6366f1, #10b981, #f59e0b, #ef4444, #8b5cf6);
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 8s ease infinite;
+            position: relative;
+            display: inline-block;
+        }
+
+        /* Removed underline from animated headings */
+        .animated-heading::after {
+            display: none;
+        }
+
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* Header Styles */
+        header {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(100, 116, 139, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] header {
+            background: rgba(255, 255, 255, 0.95);
+            border-bottom: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-image {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            object-fit: cover;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo-text h1 {
+            font-size: 20px;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text p {
+            font-size: 10px;
+            color: var(--gray);
+            margin-top: -3px;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 25px;
+        }
+
+        nav a {
+            color: var(--light);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+
+        nav a:hover, nav a.active {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--primary);
+        }
+
+        [data-theme="light"] nav a {
+            color: var(--light);
+        }
+
+        .auth-buttons {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--light);
+            border: 1px solid var(--gray);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #0d9c6d;
+            transform: translateY(-2px);
+        }
+
+        /* Mobile Menu */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--light);
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .mobile-nav {
+            display: none;
+            position: fixed;
+            top: 80px;
+            left: 0;
+            right: 0;
+            background: var(--dark);
+            padding: 20px;
+            z-index: 999;
+            border-bottom: 1px solid rgba(100, 116, 139, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .mobile-nav {
+            background: var(--card-bg);
+            border-bottom: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .mobile-nav.active {
+            display: block;
+        }
+
+        .mobile-nav ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .mobile-nav a {
+            color: var(--light);
+            text-decoration: none;
+            font-weight: 500;
+            padding: 12px;
+            display: block;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .mobile-nav a:hover, .mobile-nav a.active {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--primary);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 80px 0 60px;
+            text-align: center;
+        }
+
+        .hero h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            font-size: 18px;
+            color: var(--gray);
+            max-width: 700px;
+            margin: 0 auto 30px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        /* Features Section */
+        .features {
+            padding: 60px 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 50px;
+            font-size: 32px;
+            position: relative;
+            color: var(--light);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .feature-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="light"] .feature-card {
+            border: 1px solid rgba(203, 213, 225, 0.5);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            background: var(--card-hover);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            font-size: 24px;
+            color: white;
+        }
+
+        .feature-card h3 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: var(--light);
+        }
+
+        .feature-card p {
+            color: var(--gray);
+        }
+
+        /* Login Section */
+        .login-section {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            min-height: 80vh;
+            padding: 40px 0;
+        }
+
+        .login-container {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .login-container {
+            border: 1px solid rgba(203, 213, 225, 0.5);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-header h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .login-header p {
+            color: var(--gray);
+        }
+
+        .login-tabs {
+            display: flex;
+            margin-bottom: 25px;
+            background: rgba(15, 23, 42, 0.7);
+            border-radius: 10px;
+            padding: 5px;
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .login-tabs {
+            background: rgba(241, 245, 249, 0.7);
+        }
+
+        .login-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            color: var(--light);
+        }
+
+        .login-tab.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--light);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(100, 116, 139, 0.3);
+            border-radius: 10px;
+            color: var(--light);
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .form-control {
+            background: rgba(241, 245, 249, 0.7);
+            border: 1px solid rgba(203, 213, 225, 0.5);
+            color: var(--light);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .login-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .remember-me {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--light);
+        }
+
+        .remember-me input {
+            accent-color: var(--primary);
+        }
+
+        /* Removed Forgot Password */
+        .forgot-password {
+            display: none;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .login-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .login-footer {
+            text-align: center;
+            margin-top: 25px;
+            color: var(--gray);
+        }
+
+        .login-footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .login-footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Dashboard Section */
+        .dashboard-section {
+            display: none;
+            padding: 40px 0;
+        }
+
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .dashboard-header h2 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .welcome-message {
+            color: var(--gray);
+            font-size: 18px;
+        }
+
+        /* Admin/Dashboard Tabs */
+        .dashboard-tabs {
+            display: flex;
+            margin-bottom: 30px;
+            background: rgba(15, 23, 42, 0.7);
+            border-radius: 10px;
+            padding: 5px;
+            overflow-x: auto;
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .dashboard-tabs {
+            background: rgba(241, 245, 249, 0.7);
+        }
+
+        .dashboard-tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            font-weight: 500;
+            color: var(--light);
+        }
+
+        .dashboard-tab.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Route Finder Section */
+        .route-finder {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .route-finder {
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .route-finder h3 {
+            margin-bottom: 20px;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--light);
+        }
+
+        .route-finder h3 i {
+            color: var(--primary);
+        }
+
+        .route-form {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .form-group {
+            margin-bottom: 0;
+        }
+
+        .swap-locations {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-bottom: 20px;
+        }
+
+        .swap-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .swap-btn:hover {
+            background: var(--primary-dark);
+            transform: rotate(180deg);
+        }
+
+        .find-route-btn {
+            height: fit-content;
+        }
+
+        /* Bus Management Section */
+        .management-section {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .management-section {
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .management-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .management-header h3 {
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--light);
+        }
+
+        .management-header h3 i {
+            color: var(--primary);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .bus-list-management {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .bus-card {
+            background: rgba(30, 41, 59, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="light"] .bus-card {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .bus-card:hover {
+            background: rgba(30, 41, 59, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="light"] .bus-card:hover {
+            background: rgba(255, 255, 255, 1);
+        }
+
+        .bus-card-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .bus-card-header h4 {
+            font-size: 18px;
+            color: var(--primary);
+        }
+
+        .bus-card-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .edit-btn {
+            background: var(--accent);
+            color: white;
+        }
+
+        .delete-btn {
+            background: var(--danger);
+            color: white;
+        }
+
+        .student-list-management {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .student-card {
+            background: rgba(30, 41, 59, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .student-card h4 {
+            color: var(--light);
+            margin-bottom: 8px;
+        }
+
+        .student-card p {
+            color: var(--gray);
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .bus-details {
+            margin-bottom: 15px;
+        }
+
+        .bus-details p {
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: var(--gray);
+        }
+
+        .stops-list {
+            margin-top: 10px;
+        }
+
+        .stops-list h5 {
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: var(--gray);
+        }
+
+        .stop-item-management {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            padding: 8px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 6px;
+            margin-bottom: 5px;
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .stop-item-management {
+            background: rgba(241, 245, 249, 0.7);
+        }
+
+        .stop-info {
+            flex: 1;
+        }
+
+        .stop-info span {
+            font-size: 12px;
+            color: var(--light);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1001;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .modal-content {
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            font-size: 20px;
+            color: var(--primary);
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--gray);
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .stop-form {
+            background: rgba(15, 23, 42, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .stop-form {
+            background: rgba(241, 245, 249, 0.7);
+        }
+
+        .stop-form-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .remove-stop {
+            background: var(--danger);
+            color: white;
+            border: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .add-stop-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        /* Bus Results Section */
+        .bus-results {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .bus-results {
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .bus-results h3 {
+            margin-bottom: 20px;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--light);
+        }
+
+        .bus-results h3 i {
+            color: var(--primary);
+        }
+
+        .bus-list-dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .bus-item-dashboard {
+            background: rgba(30, 41, 59, 0.7);
+            padding: 20px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="light"] .bus-item-dashboard {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .bus-item-dashboard:hover {
+            background: rgba(30, 41, 59, 1);
+            transform: translateX(5px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="light"] .bus-item-dashboard:hover {
+            background: rgba(255, 255, 255, 1);
+        }
+
+        .bus-icon-dashboard {
+            width: 50px;
+            height: 50px;
+            background: var(--primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+        }
+
+        .bus-info-dashboard {
+            flex: 1;
+        }
+
+        .bus-info-dashboard h4 {
+            font-size: 18px;
+            margin-bottom: 5px;
+            color: var(--light);
+        }
+
+        .bus-info-dashboard p {
+            font-size: 14px;
+            color: var(--gray);
+            margin-bottom: 5px;
+        }
+
+        .bus-timing {
+            font-size: 14px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .bus-status-dashboard {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-on-time {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--secondary);
+        }
+
+        .status-delayed {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .bus-stops {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(100, 116, 139, 0.3);
+        }
+
+        .bus-stops h5 {
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: var(--gray);
+        }
+
+        .stop-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stop-item {
+            background: rgba(15, 23, 42, 0.7);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .stop-item {
+            background: rgba(241, 245, 249, 0.7);
+        }
+
+        .stop-item i {
+            color: var(--accent);
+        }
+
+        .highlight-stop {
+            background: rgba(99, 102, 241, 0.3);
+            border: 1px solid var(--primary);
+        }
+
+        .user-profile {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .profile-btn {
+            background: rgba(99, 102, 241, 0.2);
+            border: none;
+            color: var(--light);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .profile-btn:hover {
+            background: var(--primary);
+        }
+
+        /* Map Section */
+        .map-section {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .map-section {
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .map-section h3 {
+            margin-bottom: 20px;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--light);
+        }
+
+        .map-section h3 i {
+            color: var(--primary);
+        }
+
+        #studentMap, #driverMap, #liveTrackingMap {
+            height: 400px;
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* About Section */
+        .about-section {
+            padding: 80px 0;
+            background: rgba(15, 23, 42, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .about-section {
+            background: rgba(241, 245, 249, 0.5);
+        }
+
+        .about-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            align-items: center;
+        }
+
+        .about-text h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .about-text p {
+            color: var(--gray);
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+
+        .about-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="light"] .stat-item {
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        /* Everion Company Section */
+        .company-section {
+            padding: 80px 0;
+            background: rgba(15, 23, 42, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .company-section {
+            background: rgba(241, 245, 249, 0.3);
+        }
+
+        .company-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            align-items: center;
+        }
+
+        .company-logo {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .company-logo img {
+            max-width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+        }
+
+        .company-info h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .company-info p {
+            color: var(--gray);
+            margin-bottom: 20px;
+            font-size: 16px;
+            line-height: 1.7;
+        }
+
+        .company-mission {
+            margin-top: 30px;
+            padding: 25px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .company-mission h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+
+        .company-mission p {
+            color: var(--gray);
+            font-style: italic;
+        }
+
+        /* Team Section */
+        .team-section {
+            padding: 80px 0;
+            background: rgba(15, 23, 42, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .team-section {
+            background: rgba(241, 245, 249, 0.5);
+        }
+
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .team-member {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="light"] .team-member {
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+
+        .team-member:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .member-photo {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            overflow: hidden;
+            position: relative;
+            border: 4px solid var(--primary);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .member-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .member-photo::after {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            background: linear-gradient(135deg, var(--primary), var(--secondary), var(--accent)) border-box;
+            -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+        }
+
+        .team-member h3 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: var(--light);
+        }
+
+        .team-member .role {
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .team-member p {
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--darker);
+            padding: 40px 0 20px;
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] footer {
+            background: var(--darker);
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .footer-logo {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .footer-logo .logo-image {
+            width: 40px;
+            height: 40px;
+        }
+
+        .footer-links h3 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            position: relative;
+            color: var(--light);
+        }
+
+        .footer-links h3::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 30px;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        .footer-links ul {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 12px;
+        }
+
+        .footer-links a {
+            color: var(--gray);
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--primary);
+            padding-left: 5px;
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid rgba(100, 116, 139, 0.3);
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        /* Updated Contact Icons in Footer */
+        .contact-icons {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .contact-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .contact-icon.instagram {
+            background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+        }
+
+        .contact-icon.phone {
+            background: #25D366; /* WhatsApp green */
+        }
+
+        .contact-icon.email {
+            background: #EA4335; /* Gmail red */
+        }
+
+        .contact-icon:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Real-time Location Indicator */
+        .real-time-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--secondary);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .real-time-indicator .pulse {
+            width: 8px;
+            height: 8px;
+            background: var(--secondary);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            }
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 5px rgba(16, 185, 129, 0);
+            }
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        /* Notification System */
+        .notification-container {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            z-index: 1002;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 350px;
+        }
+
+        .notification {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            border-left: 4px solid var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            max-height: 0;
+            overflow: hidden;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+            max-height: 200px;
+        }
+
+        .notification-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--light);
+        }
+
+        .notification-message {
+            font-size: 14px;
+            color: var(--gray);
+        }
+
+        .notification-close {
+            background: none;
+            border: none;
+            color: var(--gray);
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .notification.success {
+            border-left-color: var(--secondary);
+        }
+
+        .notification.success .notification-icon {
+            background: var(--secondary);
+        }
+
+        .notification.warning {
+            border-left-color: var(--accent);
+        }
+
+        .notification.warning .notification-icon {
+            background: var(--accent);
+        }
+
+        .notification.error {
+            border-left-color: var(--danger);
+        }
+
+        .notification.error .notification-icon {
+            background: var(--danger);
+        }
+
+        .warning-popup {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1100;
+            padding: 20px;
+        }
+
+        .warning-popup.active {
+            display: flex;
+        }
+
+        .warning-popup-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card-bg);
+            border-radius: 18px;
+            padding: 28px;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+            text-align: center;
+        }
+
+        .warning-popup-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            background: rgba(239, 68, 68, 0.18);
+            color: var(--danger);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .warning-popup-card h3 {
+            color: var(--light);
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+
+        .warning-popup-card p {
+            color: var(--gray);
+            margin-bottom: 20px;
+            font-size: 15px;
+        }
+
+        .warning-popup-btn {
+            min-width: 120px;
+        }
+
+        /* Notification Settings */
+        .notification-settings {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+        }
+
+        .notification-settings h3 {
+            margin-bottom: 15px;
+            font-size: 18px;
+            color: var(--light);
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(100, 116, 139, 0.2);
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+
+        .setting-label {
+            color: var(--light);
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--gray);
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+
+        /* Live Tracking Controls */
+        .tracking-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tracking-btn {
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tracking-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Contact Section */
+        .contact-section {
+            padding: 80px 0;
+            background: rgba(15, 23, 42, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .contact-section {
+            background: rgba(241, 245, 249, 0.5);
+        }
+
+        /* Live Tracking Section */
+        .live-tracking-section {
+            display: none;
+            padding: 40px 0;
+        }
+        
+        .tracking-container {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        [data-theme="light"] .tracking-container {
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+        
+        .tracking-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .tracking-header h2 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .tracking-form {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            align-items: end;
+        }
+        
+        .tracking-form .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        
+        .bus-info-card {
+            background: rgba(30, 41, 59, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        [data-theme="light"] .bus-info-card {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(203, 213, 225, 0.5);
+        }
+        
+        .bus-info-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .bus-info-header h3 {
+            font-size: 20px;
+            color: var(--primary);
+        }
+        
+        .bus-details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .detail-label {
+            font-size: 12px;
+            color: var(--gray);
+            margin-bottom: 5px;
+        }
+        
+        .detail-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--light);
+        }
+        
+        .route-stops {
+            margin-top: 20px;
+        }
+        
+        .route-stops h4 {
+            margin-bottom: 10px;
+            font-size: 16px;
+            color: var(--light);
+        }
+        
+        .stops-timeline {
+            display: flex;
+            overflow-x: auto;
+            padding: 10px 0;
+            gap: 15px;
+        }
+        
+        .stop-timeline-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 120px;
+        }
+        
+        .stop-circle {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--gray);
+            margin-bottom: 5px;
+            position: relative;
+        }
+        
+        .stop-circle.active {
+            background: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+        }
+        
+        .stop-circle.passed {
+            background: var(--secondary);
+        }
+        
+        .stop-name {
+            font-size: 12px;
+            text-align: center;
+            color: var(--light);
+            margin-bottom: 3px;
+        }
+        
+        .stop-time {
+            font-size: 10px;
+            color: var(--gray);
+        }
+        
+        .stop-connector {
+            position: absolute;
+            top: 5px;
+            left: 100%;
+            width: 30px;
+            height: 2px;
+            background: var(--gray);
+        }
+        
+        .live-tracking-map {
+            margin-top: 30px;
+        }
+
+        /* Campus Location Styles */
+        .campus-location {
+            display: inline-block;
+            background: rgba(99, 102, 241, 0.2);
+            padding: 5px 10px;
+            border-radius: 6px;
+            margin: 5px 0;
+            font-size: 14px;
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            nav {
+                display: none;
+            }
+            
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .auth-buttons {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .hero h2 {
+                font-size: 36px;
+            }
+            
+            .hero p {
+                font-size: 16px;
+                padding: 0 15px;
+            }
+            
+            .hero-buttons {
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+            }
+            
+            .route-form {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            
+            .swap-locations {
+                order: 3;
+                padding: 10px 0;
+            }
+            
+            .find-route-btn {
+                order: 4;
+            }
+            
+            .user-profile {
+                position: static;
+                justify-content: flex-end;
+                margin-bottom: 20px;
+            }
+            
+            .about-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .company-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .team-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .about-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .feature-card {
+                padding: 20px;
+            }
+            
+            .login-container {
+                margin: 0 15px;
+                padding: 30px 20px;
+            }
+            
+            .bus-item-dashboard {
+                flex-direction: column;
+                text-align: center;
+                gap: 10px;
+            }
+            
+            .bus-info-dashboard {
+                width: 100%;
+            }
+            
+            .stop-list {
+                justify-content: center;
+            }
+            
+            .dashboard-tabs {
+                flex-wrap: wrap;
+            }
+            
+            .bus-list-management {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .management-header {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+            }
+
+            .notification-container {
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+
+            .contact-icons {
+                justify-content: center;
+            }
+            
+            .tracking-form {
+                flex-direction: column;
+            }
+            
+            .bus-details-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero h2 {
+                font-size: 28px;
+            }
+            
+            .section-title {
+                font-size: 24px;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-content {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            
+            .footer-links ul {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .modal-content {
+                padding: 20px;
+                margin: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Notification Container -->
+    <div class="notification-container" id="notificationContainer"></div>
+    <div class="warning-popup" id="warningPopup">
+        <div class="warning-popup-card">
+            <div class="warning-popup-icon">
+                <i class="fas fa-triangle-exclamation"></i>
+            </div>
+            <h3>Warning</h3>
+            <p id="warningPopupMessage">Please enter valid id or password</p>
+            <button class="btn btn-danger warning-popup-btn" id="warningPopupClose">OK</button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <div class="container header-content">
+            <div class="logo-container">
+                <img src="https://i.ibb.co/RGcQKj3k/Whats-App-Image-2025-10-08-at-01-04-59.jpg" alt="Vidhya Vahan Logo" class="logo-image">
+                <div class="logo-text">
+                    <h1 class="animated-heading">Vidhya Vahan</h1>
+                    <p>POWERED BY - Everion</p>
+                </div>
+            </div>
+            
+            <nav>
+                <ul>
+                    <li><a href="#" class="active" id="homeLink">Home</a></li>
+                    <li><a href="#" id="aboutLink">About</a></li>
+                    <li><a href="#" id="contactLink">Contact</a></li>
+                    <li><a href="#" id="liveTrackingLink">Live Tracking</a></li>
+                </ul>
+            </nav>
+            
+            <div class="auth-buttons">
+                <!-- Theme Toggle in Header -->
+                <div class="theme-toggle">
+                    <label class="theme-switch">
+                        <input type="checkbox" id="themeToggle">
+                        <span class="slider">
+                            <i class="fas fa-moon"></i>
+                            <i class="fas fa-sun"></i>
+                        </span>
+                    </label>
+                </div>
+                <button class="btn btn-primary" id="logoutBtn" style="display: none;">Logout</button>
+            </div>
+            
+            <button class="mobile-menu-btn" id="mobileMenuBtn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        
+        <!-- Mobile Navigation -->
+        <div class="mobile-nav" id="mobileNav">
+            <ul>
+                <li><a href="#" class="active" id="mobileHomeLink">Home</a></li>
+                <li><a href="#" id="mobileAboutLink">About</a></li>
+                <li><a href="#" id="mobileContactLink">Contact</a></li>
+                <li><a href="#" id="mobileLiveTrackingLink">Live Tracking</a></li>
+                <li><a href="#" id="mobileStudentLoginLink">Student Login</a></li>
+                <li><a href="#" id="mobileAdminLoginLink">Admin Login</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- Home Page -->
+    <section class="home-page" id="homePage">
+        <!-- Hero Section -->
+        <section class="hero" id="heroSection">
+            <div class="container">
+                <h2 class="animated-heading">Track Your College Bus in Real-Time</h2>
+                <p>Never miss your bus again! Vidhya Vahan provides live tracking, accurate ETAs, and instant notifications for all college buses in Bhopal.</p>
+                
+                <div class="hero-buttons">
+                    <button class="btn btn-primary" id="studentLoginBtn">
+                        <i class="fas fa-user-graduate"></i> Student Login
+                    </button>
+                    <button class="btn btn-outline" id="adminLoginBtn">
+                        <i class="fas fa-user-cog"></i> Admin Login
+                    </button>
+                    <button class="btn btn-success" id="liveTrackingBtn">
+                        <i class="fas fa-map-marker-alt"></i> Live Bus Tracking
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="features">
+            <div class="container">
+                <h2 class="section-title animated-heading">Why Choose Vidhya Vahan?</h2>
+                
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                        <h3 class="animated-heading">Live Bus Tracking</h3>
+                        <p>See exactly where your bus is in real-time with our advanced GPS tracking system.</p>
+                    </div>
+                    
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <h3 class="animated-heading">Smart Notifications</h3>
+                        <p>Get alerts when your bus is approaching your stop. No more waiting in uncertainty.</p>
+                    </div>
+                    
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-route"></i>
+                        </div>
+                        <h3 class="animated-heading">Optimized Routes</h3>
+                        <p>Efficient routes that save time and ensure you reach college on schedule.</p>
+                    </div>
+                    
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <h3 class="animated-heading">Verified Drivers</h3>
+                        <p>Verified drivers with profiles, ratings, and contact information for your safety.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section class="about-section" id="aboutSection">
+            <div class="container">
+                <div class="about-content">
+                    <div class="about-text">
+                        <h2 class="animated-heading">About Vidhya Vahan</h2>
+                        <p>Vidhya Vahan is a revolutionary bus tracking system designed specifically for college students in Bhopal. Our mission is to make your daily commute to college stress-free and efficient.</p>
+                        <p>Powered by Everion Technologies, we provide real-time bus tracking, accurate arrival predictions, and smart notifications to ensure you never miss your bus again.</p>
+                        
+                        <div class="about-stats">
+                            <div class="stat-item">
+                                <div class="stat-number">50+</div>
+                                <div class="stat-label">Buses Tracked</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">10K+</div>
+                                <div class="stat-label">Students Served</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">25+</div>
+                                <div class="stat-label">Routes Covered</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="about-image">
+                        <!-- You can add an image here if needed -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Everion Company Section -->
+        <section class="company-section" id="companySection">
+            <div class="container">
+                <div class="company-content">
+                    <div class="company-logo">
+                        <img src="Everion%20logo.jpg" alt="Everion Logo">
+                    </div>
+                    
+                    <div class="company-info">
+                        <h2 class="animated-heading">About Everion</h2>
+                        <p>Everion is a dynamic technology startup founded by passionate students from LNCT College, Bhopal. Our journey began with a simple yet powerful vision: to solve real-world problems through innovative technology solutions.</p>
+                        
+                        <p>As college students ourselves, we intimately understand the challenges faced by our peers. This insight drives us to create practical, user-friendly applications that make a tangible difference in people's daily lives.</p>
+                        
+                        <div class="company-mission">
+                            <h3 class="animated-heading">Our Mission</h3>
+                            <p>"To bridge the gap between technology and everyday challenges, creating solutions that are not just innovative but also accessible and impactful for our community."</p>
+                        </div>
+                        
+                        <p>Vidhya Vahan is our flagship project, born from our own experiences with unreliable college transportation. We're committed to expanding our portfolio with more solutions that address real problems faced by students and the wider community.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Team Section -->
+        <section class="team-section" id="teamSection">
+            <div class="container">
+                <h2 class="section-title animated-heading">Meet Our Team</h2>
+                <div class="team-grid">
+                    
+                    <div class="team-member">
+                        <div class="member-photo">
+                            <img src="./trishul.jpg" alt="Trishul Singh Sisodiya">
+                        </div>
+                        <h3 class="animated-heading">Trishul Singh Sisodiya</h3>
+                        <p class="role">Founder & CEO</p>
+                        <p>Trishul is the visionary behind Everion and the driving force behind Vidhya Vahan. As a student in the Department of Electronics and Communication at LNCT College, Bhopal, he combines technical expertise with entrepreneurial spirit to create innovative solutions for real-world problems.</p>
+                        <p>His passion for technology and commitment to improving student life led to the creation of Vidhya Vahan, a platform that has transformed college transportation for thousands of students.</p>
+                    </div>
+                    
+                    <div class="team-member">
+                        <div class="member-photo">
+                            <img src="./Mehul.jpg" alt="Mehul Sahu">
+                        </div>
+                        <h3 class="animated-heading">Mehul Sahu</h3>
+                        <p class="role">COO</p>
+                        <p>Mehul Sahu serves as the Chief Operating Officer of Everion, bringing exceptional project management skills and comprehensive awareness of all operational aspects. As a student of Electronics and Communication Department at LNCT, he combines technical knowledge with strong management capabilities and financial literacy to ensure the smooth functioning of all company operations.</p>
+                    </div>
+                    
+                    <div class="team-member">
+                        <div class="member-photo">
+                            <img src="./shreya.jpg" alt="Shreya Jain">
+                        </div>
+                        <h3 class="animated-heading">Shreya Jain</h3>
+                        <p class="role">CMO</p>
+                        <p>Shreya Jain is the Chief Marketing Officer of Everion, coming from the same department with outstanding marketing skills. As a student of LNCT, she brings comprehensive marketing requirements knowledge and strategic thinking to position Vidhya Vahan as the leading college bus tracking solution in Bhopal.</p>
+                    </div>
+                    
+                    <div class="team-member">
+                        <div class="member-photo">
+                            <img src="./aakash.jpg" alt="Aakash Kumar">
+                        </div>
+                        <h3 class="animated-heading">Aakash Kumar</h3>
+                        <p class="role">CTO</p>
+                        <p>Aakash Kumar is the Chief Technology Officer of the company, coming with a strong technology background from the Department of Computer Science at LNCT. With excellent backend development skills, he architects and maintains the robust technical infrastructure that powers Vidhya Vahan's real-time tracking capabilities.</p>
+                    </div>
+                    
+                    <div class="team-member">
+                        <div class="member-photo">
+                            <img src="./Shivani.jpg" alt="Shivani Nayak">
+                        </div>
+                        <h3 class="animated-heading">Shivani Nayak</h3>
+                        <p class="role">Tech Lead & Testing</p>
+                        <p>Shivani Nayak is a student of Electronics and Communication at LNCT who brings extensive technical specialty to the team. She manages the technology department's testing protocols and provides crucial support to the CTO, ensuring the reliability and performance of Vidhya Vahan's tracking systems through comprehensive quality assurance processes.</p>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section class="contact-section" id="contactSection">
+            <div class="container">
+                <h2 class="section-title animated-heading">Contact Us</h2>
+                <p style="text-align: center; color: var(--gray); max-width: 600px; margin: 0 auto 40px;">
+                    Have questions or need support? Reach out to us through any of our contact channels.
+                </p>
+                <!-- Contact form or information can be added here -->
+            </div>
+        </section>
+    </section>
+
+    <!-- Live Bus Tracking Section -->
+    <section class="live-tracking-section" id="liveTrackingSection">
+        <div class="container">
+            <div class="tracking-header">
+                <h2 class="animated-heading">Live Bus Tracking</h2>
+                <p>Enter a bus number to track its live location and route</p>
+            </div>
+            
+            <div class="tracking-container">
+                <div class="tracking-form">
+                    <div class="form-group">
+                        <label for="busNumberInput">Bus Number</label>
+                        <input type="text" id="busNumberInput" class="form-control" placeholder="e.g., MP 04 M A 1234">
+                    </div>
+                    <button class="btn btn-primary" id="trackBusBtn">
+                        <i class="fas fa-search"></i> Track Bus
+                    </button>
+                </div>
+                
+                <div id="busInfoContainer">
+                    <!-- Bus information will be displayed here -->
+                </div>
+                
+                <div class="live-tracking-map">
+                    <h3 class="animated-heading"><i class="fas fa-map"></i> Live Location</h3>
+                    <div id="liveTrackingMap"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Login Section -->
+    <section class="login-section" id="loginSection">
+        <div class="container">
+            <div class="login-container">
+                <div class="login-header">
+                    <h2 class="animated-heading" id="loginTitle">Student Login</h2>
+                    <p id="loginSubtitle">Enter your credentials to access your account</p>
+                </div>
+                
+                <div class="login-tabs">
+                    <div class="login-tab active" id="studentTab">Student</div>
+                    <div class="login-tab" id="adminTab">Admin</div>
+                </div>
+                
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="userId" id="userIdLabel">Scholar ID</label>
+                        <input type="text" id="userId" class="form-control" placeholder="Enter your ID" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" class="form-control" placeholder="Enter your password" required>
+                    </div>
+                    
+                    <!-- REMOVED FORGOT PASSWORD OPTION -->
+                    <div class="login-options" id="loginOptions">
+                        <div class="remember-me">
+                            <input type="checkbox" id="rememberMe">
+                            <label for="rememberMe">Remember me</label>
+                        </div>
+                        <!-- Removed Forgot Password Link -->
+                    </div>
+                    
+                    <button type="submit" class="login-btn" id="loginBtn">Login</button>
+                </form>
+                
+                <div class="login-footer">
+                    <p id="loginFooter">First time here? <a href="#">Contact administrator</a></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Student Dashboard Section -->
+    <section class="dashboard-section" id="studentDashboard">
+        <div class="container">
+            <div class="user-profile">
+                <button class="profile-btn" id="studentProfileBtn">
+                    <i class="fas fa-user"></i>
+                </button>
+            </div>
+            
+            <div class="dashboard-header">
+                <h2 class="animated-heading">Welcome, <span id="studentName">Student</span>!</h2>
+                <p class="welcome-message">Search buses between your source and destination</p>
+            </div>
+            
+            <!-- Notification Settings -->
+            <div class="notification-settings">
+                <h3 class="animated-heading"><i class="fas fa-bell"></i> Notification Settings</h3>
+                <div class="setting-item">
+                    <span class="setting-label">Bus Arrival Alerts</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="arrivalAlerts" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <span class="setting-label">Delay Notifications</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="delayAlerts" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <span class="setting-label">Route Changes</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="routeAlerts">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Bus Search Section -->
+            <div class="route-finder">
+                <h3 class="animated-heading"><i class="fas fa-route"></i> Search Buses</h3>
+                <div class="route-form">
+                    <div class="form-group">
+                        <label for="pickupLocation">Source</label>
+                        <select id="pickupLocation" class="form-control">
+                            <option value="">Select source</option>
+                            <option value="DB Mall">DB Mall</option>
+                            <option value="MP Nagar Zone 1">MP Nagar Zone 1</option>
+                            <option value="New Market Square">New Market Square</option>
+                            <option value="Zone 2 Square">Zone 2 Square</option>
+                            <option value="10 No. Market">10 No. Market</option>
+                            <option value="TT Nagar">TT Nagar</option>
+                            <option value="Chhola Road">Chhola Road</option>
+                            <option value="Bairagarh Main">Bairagarh Main</option>
+                            <option value="Habibganj">Habibganj</option>
+                            <option value="Indrapuri Sector A">Indrapuri Sector A</option>
+                            <option value="Indrapuri Sector B">Indrapuri Sector B</option>
+                            <option value="Indrapuri Sector C">Indrapuri Sector C</option>
+                            <option value="Piplani Main">Piplani Main</option>
+                            <option value="Piplani Housing Board">Piplani Housing Board</option>
+                            <option value="Kolar Main">Kolar Main</option>
+                            <option value="Kolar Road">Kolar Road</option>
+                            <option value="Hoshangabad Road">Hoshangabad Road</option>
+                            <option value="Aanand Nagar">Aanand Nagar</option>
+                            <option value="LNCT College">LNCT College</option>
+                        </select>
+                    </div>
+                    
+                    <div class="swap-locations">
+                        <button type="button" class="swap-btn" id="swapLocations">
+                            <i class="fas fa-exchange-alt"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dropLocation">Destination</label>
+                        <select id="dropLocation" class="form-control">
+                            <option value="">Select destination</option>
+                            <option value="DB Mall">DB Mall</option>
+                            <option value="MP Nagar Zone 1">MP Nagar Zone 1</option>
+                            <option value="New Market Square">New Market Square</option>
+                            <option value="Zone 2 Square">Zone 2 Square</option>
+                            <option value="10 No. Market">10 No. Market</option>
+                            <option value="TT Nagar">TT Nagar</option>
+                            <option value="Chhola Road">Chhola Road</option>
+                            <option value="Bairagarh Main">Bairagarh Main</option>
+                            <option value="Habibganj">Habibganj</option>
+                            <option value="Indrapuri Sector A">Indrapuri Sector A</option>
+                            <option value="Indrapuri Sector B">Indrapuri Sector B</option>
+                            <option value="Indrapuri Sector C">Indrapuri Sector C</option>
+                            <option value="Piplani Main">Piplani Main</option>
+                            <option value="Piplani Housing Board">Piplani Housing Board</option>
+                            <option value="Kolar Main">Kolar Main</option>
+                            <option value="Kolar Road">Kolar Road</option>
+                            <option value="Hoshangabad Road">Hoshangabad Road</option>
+                            <option value="Aanand Nagar">Aanand Nagar</option>
+                            <option value="LNCT College" selected>LNCT College</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button type="button" class="btn btn-primary find-route-btn" id="findRouteBtn">
+                            <i class="fas fa-search"></i> Find Buses
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bus-results">
+                <h3 class="animated-heading"><i class="fas fa-bus"></i> Available Buses <span class="real-time-indicator"><span class="pulse"></span> LIVE</span></h3>
+                <div class="tracking-controls">
+                    <button class="tracking-btn active" id="trackAllBuses">
+                        <i class="fas fa-bus"></i> Track All Buses
+                    </button>
+                    <button class="tracking-btn" id="trackSelectedBus">
+                        <i class="fas fa-location-arrow"></i> Track Selected Bus
+                    </button>
+                </div>
+                <div class="bus-list-dashboard" id="busList">
+                    <div class="no-results" id="noResults">
+                        <p>Select source and destination to find available buses</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="map-section">
+                <h3 class="animated-heading"><i class="fas fa-map"></i> Live Bus Tracking</h3>
+                <div id="studentMap"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Admin Dashboard Section -->
+    <section class="dashboard-section" id="adminDashboard">
+        <div class="container">
+            <div class="user-profile">
+                <button class="profile-btn" id="adminProfileBtn">
+                    <i class="fas fa-user"></i>
+                </button>
+            </div>
+            
+            <div class="dashboard-header">
+                <h2 class="animated-heading">Welcome, <span id="adminName">Admin</span>!</h2>
+                <p class="welcome-message">Manage buses, routes, and stops</p>
+            </div>
+            
+            <!-- Admin Tabs -->
+            <div class="dashboard-tabs">
+                <div class="dashboard-tab active" data-tab="buses">Bus Management</div>
+                <div class="dashboard-tab" data-tab="students">Student Management</div>
+                <div class="dashboard-tab" data-tab="routes">Route Management</div>
+                <div class="dashboard-tab" data-tab="analytics">Analytics</div>
+            </div>
+            
+            <!-- Bus Management Tab -->
+            <div class="tab-content active" id="busesTab">
+                <div class="management-section">
+                    <div class="management-header">
+                        <h3 class="animated-heading"><i class="fas fa-bus"></i> Bus Management</h3>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" id="addBusBtn">
+                                <i class="fas fa-plus"></i> Add New Bus
+                            </button>
+                            <button class="btn btn-success" id="simulateMovementBtn">
+                                <i class="fas fa-play"></i> Simulate Movement
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bus-list-management" id="busManagementList">
+                        <!-- Bus cards will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="studentsTab">
+                <div class="management-section">
+                    <div class="management-header">
+                        <h3 class="animated-heading"><i class="fas fa-user-graduate"></i> Student Management</h3>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" id="addStudentBtn">
+                                <i class="fas fa-plus"></i> Add Student
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="student-list-management" id="studentManagementList"></div>
+                </div>
+            </div>
+            
+            <!-- Route Management Tab -->
+            <div class="tab-content" id="routesTab">
+                <div class="management-section">
+                    <div class="management-header">
+                        <h3 class="animated-heading"><i class="fas fa-route"></i> Route Management</h3>
+                        <p>Manage and optimize bus routes</p>
+                    </div>
+                    <div class="route-stats">
+                        <p>Route management features coming soon...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Analytics Tab -->
+            <div class="tab-content" id="analyticsTab">
+                <div class="management-section">
+                    <div class="management-header">
+                        <h3 class="animated-heading"><i class="fas fa-chart-bar"></i> Analytics Dashboard</h3>
+                        <p>View system performance and usage statistics</p>
+                    </div>
+                    <div class="analytics-content">
+                        <p>Analytics dashboard coming soon...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add/Edit Bus Modal -->
+    <div class="modal" id="busModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="animated-heading" id="modalTitle">Add New Bus</h3>
+                <button class="close-modal" id="closeModal">&times;</button>
+            </div>
+            
+            <form id="busForm">
+                <input type="hidden" id="editBusId">
+                
+                <div class="form-group">
+                    <label for="busNumber">Bus Number</label>
+                    <input type="text" id="busNumber" class="form-control" placeholder="e.g., MP 04 M A 1234" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="busName">Bus Name</label>
+                    <input type="text" id="busName" class="form-control" placeholder="e.g., Express Route" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="busRoute">Route Description</label>
+                    <input type="text" id="busRoute" class="form-control" placeholder="e.g., MP Nagar → LNCT College" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="busStatus">Status</label>
+                        <select id="busStatus" class="form-control">
+                            <option value="on-time">On Time</option>
+                            <option value="delayed">Delayed</option>
+                            <option value="maintenance">Maintenance</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="busCapacity">Capacity</label>
+                        <input type="number" id="busCapacity" class="form-control" placeholder="50" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="busCampusLocation">Campus Drop Location</label>
+                    <select id="busCampusLocation" class="form-control" required>
+                        <option value="">Select Campus Drop Location</option>
+                    </select>
+                </div>
+                
+                <h4 style="margin: 20px 0 10px 0;">Bus Stops</h4>
+                
+                <div id="stopsContainer">
+                    <!-- Stop forms will be added here dynamically -->
+                </div>
+                
+                <button type="button" class="add-stop-btn" id="addStopBtn">
+                    <i class="fas fa-plus"></i> Add Stop
+                </button>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" id="cancelBusBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveBusBtn">Save Bus</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="studentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="animated-heading">Add Student</h3>
+                <button class="close-modal" id="closeStudentModal">&times;</button>
+            </div>
+
+            <form id="studentForm">
+                <div class="form-group">
+                    <label for="studentScholarId">Scholar ID</label>
+                    <input type="text" id="studentScholarId" class="form-control" placeholder="Enter scholar ID" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="studentFullName">Student Name</label>
+                    <input type="text" id="studentFullName" class="form-control" placeholder="Enter student name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="studentPassword">Password</label>
+                    <input type="password" id="studentPassword" class="form-control" placeholder="Enter password" required>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" id="cancelStudentBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <img src="https://i.ibb.co/RGcQKj3k/Whats-App-Image-2025-10-08-at-01-04-59.jpg" alt="Vidhya Vahan Logo" class="logo-image">
+                    <p>Vidhya Vahan - Your reliable college bus tracking system powered by Everion.</p>
+                    <div class="auth-buttons">
+                        <button class="btn btn-primary" style="padding: 8px 16px;">
+                            <i class="fas fa-download"></i> Download App
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="footer-links">
+                    <h3 class="animated-heading">Quick Links</h3>
+                    <ul>
+                        <li><a href="#" id="footerHomeLink">Home</a></li>
+                        <li><a href="#" id="footerAboutLink">About</a></li>
+                        <li><a href="#" id="footerContactLink">Contact</a></li>
+                        <li><a href="#" id="footerLiveTrackingLink">Live Tracking</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Service</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-links">
+                    <h3 class="animated-heading">Contact Info</h3>
+                    <!-- Updated Contact Icons in Footer -->
+                    <div class="contact-icons">
+                        <a href="#" class="contact-icon instagram">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="contact-icon phone">
+                            <i class="fas fa-phone"></i>
+                        </a>
+                        <a href="#" class="contact-icon email">
+                            <i class="fas fa-envelope"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="copyright">
+                <p>&copy; 2025 Vidhya Vahan. Powered by Everion. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Theme Toggle Functionality
+        const themeToggle = document.getElementById('themeToggle');
+        const body = document.body;
+
+        // Check for saved theme preference or default to 'dark'
+        const currentTheme = localStorage.getItem('theme') || 'dark';
+        body.setAttribute('data-theme', currentTheme);
+        if (currentTheme === 'light') {
+            themeToggle.checked = true;
+        }
+
+        themeToggle.addEventListener('change', () => {
+            const newTheme = themeToggle.checked ? 'light' : 'dark';
+            body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        });
+
+        // Function to generate random bus number in format: MP 04 M(random letter)(random 4-digit number)
+        function generateBusNumber() {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const randomLetter = letters[Math.floor(Math.random() * letters.length)];
+            const randomNumber = Math.floor(1000 + Math.random() * 9000); // 4-digit number
+            return `MP 04 M ${randomLetter} ${randomNumber}`;
+        }
+
+        // Navigation functionality
+        const homePage = document.getElementById('homePage');
+        const loginSection = document.getElementById('loginSection');
+        const studentDashboard = document.getElementById('studentDashboard');
+        const adminDashboard = document.getElementById('adminDashboard');
+        const liveTrackingSection = document.getElementById('liveTrackingSection');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const teamSection = document.getElementById('teamSection');
+        const contactSection = document.getElementById('contactSection');
+        const aboutSection = document.getElementById('aboutSection');
+        const companySection = document.getElementById('companySection');
+        const heroSection = document.getElementById('heroSection');
+
+        // Navigation functions
+        function showHome() {
+            homePage.style.display = 'block';
+            loginSection.style.display = 'none';
+            studentDashboard.style.display = 'none';
+            adminDashboard.style.display = 'none';
+            liveTrackingSection.style.display = 'none';
+            logoutBtn.style.display = 'none';
+            teamSection.style.display = 'none';
+            contactSection.style.display = 'none';
+            aboutSection.style.display = 'block';
+            companySection.style.display = 'block';
+            // Scroll to top of home page
+            window.scrollTo(0, 0);
+        }
+
+        function showAbout() {
+            homePage.style.display = 'block';
+            loginSection.style.display = 'none';
+            studentDashboard.style.display = 'none';
+            adminDashboard.style.display = 'none';
+            liveTrackingSection.style.display = 'none';
+            logoutBtn.style.display = 'none';
+            teamSection.style.display = 'block';
+            contactSection.style.display = 'none';
+            aboutSection.style.display = 'block';
+            companySection.style.display = 'block';
+            // Scroll to about section
+            aboutSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showContact() {
+            homePage.style.display = 'block';
+            loginSection.style.display = 'none';
+            studentDashboard.style.display = 'none';
+            adminDashboard.style.display = 'none';
+            liveTrackingSection.style.display = 'none';
+            logoutBtn.style.display = 'none';
+            teamSection.style.display = 'none';
+            contactSection.style.display = 'block';
+            aboutSection.style.display = 'none';
+            companySection.style.display = 'none';
+            // Scroll to contact section
+            contactSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showLiveTracking() {
+            homePage.style.display = 'none';
+            loginSection.style.display = 'none';
+            studentDashboard.style.display = 'none';
+            adminDashboard.style.display = 'none';
+            liveTrackingSection.style.display = 'block';
+            logoutBtn.style.display = 'none';
+            window.scrollTo(0, 0);
+            
+            // Initialize live tracking map if not already done
+            if (!liveTrackingMap) {
+                initLiveTrackingMap();
+            }
+        }
+
+        function showLogin(userType = 'student') {
+            if (userType === 'admin') {
+                adminTab.click();
+            } else {
+                studentTab.click();
+            }
+
+            homePage.style.display = 'none';
+            loginSection.style.display = 'flex';
+            studentDashboard.style.display = 'none';
+            adminDashboard.style.display = 'none';
+            liveTrackingSection.style.display = 'none';
+            logoutBtn.style.display = 'none';
+            window.scrollTo(0, 0);
+        }
+
+        // Navigation event listeners
+        document.getElementById('homeLink').addEventListener('click', (e) => { e.preventDefault(); showHome(); });
+        document.getElementById('mobileHomeLink').addEventListener('click', (e) => { e.preventDefault(); showHome(); mobileNav.classList.remove('active'); });
+        document.getElementById('footerHomeLink').addEventListener('click', (e) => { e.preventDefault(); showHome(); });
+
+        document.getElementById('aboutLink').addEventListener('click', (e) => { e.preventDefault(); showAbout(); });
+        document.getElementById('mobileAboutLink').addEventListener('click', (e) => { e.preventDefault(); showAbout(); mobileNav.classList.remove('active'); });
+        document.getElementById('footerAboutLink').addEventListener('click', (e) => { e.preventDefault(); showAbout(); });
+
+        document.getElementById('contactLink').addEventListener('click', (e) => { e.preventDefault(); showContact(); });
+        document.getElementById('mobileContactLink').addEventListener('click', (e) => { e.preventDefault(); showContact(); mobileNav.classList.remove('active'); });
+        document.getElementById('footerContactLink').addEventListener('click', (e) => { e.preventDefault(); showContact(); });
+
+        document.getElementById('liveTrackingLink').addEventListener('click', (e) => { e.preventDefault(); showLiveTracking(); });
+        document.getElementById('mobileLiveTrackingLink').addEventListener('click', (e) => { e.preventDefault(); showLiveTracking(); mobileNav.classList.remove('active'); });
+        document.getElementById('footerLiveTrackingLink').addEventListener('click', (e) => { e.preventDefault(); showLiveTracking(); });
+        document.getElementById('liveTrackingBtn').addEventListener('click', (e) => { e.preventDefault(); showLiveTracking(); });
+
+        // LNCT Campus locations with detailed coordinates
+        const lnctCampusLocations = {
+            "LNCT Campus": [23.2518, 77.5244],
+            "AT SIDE OF LNCT E BACKSIDE": [23.2605, 77.4110],
+            "MAIN GATE SIDE OF LNCT E": [23.2595, 77.4120],
+            "AT THE SIDE OF BOYS HOSTEL": [23.2610, 77.4130],
+            "AT SIDE OF ARYA BHATT AUDITORIUM": [23.2600, 77.4135],
+            "NEAR THE STATIONARY": [23.2590, 77.4125],
+            "NEAR MANDIR": [23.2585, 77.4115]
+        };
+
+        const busStopOptions = [
+            "DB Mall",
+            "MP Nagar Zone 1",
+            "New Market Square",
+            "Zone 2 Square",
+            "10 No. Market",
+            "TT Nagar",
+            "Chhola Road",
+            "Bairagarh Main",
+            "Habibganj",
+            "Indrapuri Sector A",
+            "Indrapuri Sector B",
+            "Indrapuri Sector C",
+            "Piplani Main",
+            "Piplani Housing Board",
+            "Kolar Main",
+            "Kolar Road",
+            "Hoshangabad Road",
+            "Aanand Nagar",
+            "LNCT College"
+        ];
+
+        // Updated bus data with new bus number format and evening departure times from LNCT College
+        let busData = {
+            "MP 04 M A 1234": {
+                name: "Bus #MP 04 M A 1234 - Express",
+                route: "MP Nagar → LNCT College",
+                capacity: 50,
+                status: "on-time",
+                currentLocation: [23.2344, 77.4346], // DB Mall
+                currentStopIndex: 0,
+                speed: 30, // km/h
+                stops: [
+                    { name: "DB Mall", time: "7:15 AM", coordinates: [23.2344, 77.4346] },
+                    { name: "MP Nagar Zone 1", time: "7:20 AM", coordinates: [23.2350, 77.4350] },
+                    { name: "New Market", time: "7:30 AM", coordinates: [23.2465, 77.4119] },
+                    { name: "LNCT College", time: "7:50 AM", coordinates: [23.2599, 77.4126], campusLocation: "MAIN GATE SIDE OF LNCT E" }
+                ],
+                eveningStops: [
+                    { name: "LNCT College", time: "5:20 PM", coordinates: [23.2599, 77.4126], campusLocation: "MAIN GATE SIDE OF LNCT E" },
+                    { name: "New Market", time: "5:40 PM", coordinates: [23.2465, 77.4119] },
+                    { name: "MP Nagar Zone 1", time: "5:50 PM", coordinates: [23.2350, 77.4350] },
+                    { name: "DB Mall", time: "6:00 PM", coordinates: [23.2344, 77.4346] }
+                ]
+            },
+            "MP 04 M B 5678": {
+                name: "Bus #MP 04 M B 5678 - City Route",
+                route: "MP Nagar → LNCT College",
+                capacity: 45,
+                status: "delayed",
+                currentLocation: [23.2360, 77.4360], // Zone 2 Square
+                currentStopIndex: 0,
+                speed: 25, // km/h
+                stops: [
+                    { name: "Zone 2 Square", time: "8:00 AM", coordinates: [23.2360, 77.4360] },
+                    { name: "10 No. Market", time: "8:10 AM", coordinates: [23.2400, 77.4200] },
+                    { name: "TT Nagar", time: "8:20 AM", coordinates: [23.2500, 77.4100] },
+                    { name: "LNCT College", time: "8:30 AM", coordinates: [23.2599, 77.4126], campusLocation: "AT SIDE OF LNCT E BACKSIDE" }
+                ],
+                eveningStops: [
+                    { name: "LNCT College", time: "5:30 PM", coordinates: [23.2599, 77.4126], campusLocation: "AT SIDE OF LNCT E BACKSIDE" },
+                    { name: "TT Nagar", time: "5:45 PM", coordinates: [23.2500, 77.4100] },
+                    { name: "10 No. Market", time: "5:55 PM", coordinates: [23.2400, 77.4200] },
+                    { name: "Zone 2 Square", time: "6:05 PM", coordinates: [23.2360, 77.4360] }
+                ]
+            },
+            "MP 04 M C 9012": {
+                name: "Bus #MP 04 M C 9012 - Central Route",
+                route: "New Market → LNCT College",
+                capacity: 40,
+                status: "on-time",
+                currentLocation: [23.2465, 77.4119], // New Market Square
+                currentStopIndex: 0,
+                speed: 35, // km/h
+                stops: [
+                    { name: "New Market Square", time: "7:30 AM", coordinates: [23.2465, 77.4119] },
+                    { name: "TT Nagar", time: "7:40 AM", coordinates: [23.2500, 77.4100] },
+                    { name: "MP Nagar", time: "7:50 AM", coordinates: [23.2350, 77.4350] },
+                    { name: "LNCT College", time: "8:00 AM", coordinates: [23.2599, 77.4126], campusLocation: "AT THE SIDE OF BOYS HOSTEL" }
+                ],
+                eveningStops: [
+                    { name: "LNCT College", time: "5:40 PM", coordinates: [23.2599, 77.4126], campusLocation: "AT THE SIDE OF BOYS HOSTEL" },
+                    { name: "MP Nagar", time: "5:55 PM", coordinates: [23.2350, 77.4350] },
+                    { name: "TT Nagar", time: "6:05 PM", coordinates: [23.2500, 77.4100] },
+                    { name: "New Market Square", time: "6:15 PM", coordinates: [23.2465, 77.4119] }
+                ]
+            },
+            "MP 04 M D 3456": {
+                name: "Bus #MP 04 M D 3456 - Northern Route",
+                route: "Bairagarh → LNCT College",
+                capacity: 50,
+                status: "on-time",
+                currentLocation: [23.2689, 77.4133], // Chhola Road
+                currentStopIndex: 0,
+                speed: 28, // km/h
+                stops: [
+                    { name: "Chhola Road", time: "7:00 AM", coordinates: [23.2689, 77.4133] },
+                    { name: "Bairagarh Main", time: "7:10 AM", coordinates: [23.2700, 77.4150] },
+                    { name: "Habibganj", time: "7:25 AM", coordinates: [23.2550, 77.4150] },
+                    { name: "LNCT College", time: "7:45 AM", coordinates: [23.2599, 77.4126], campusLocation: "NEAR THE STATIONARY" }
+                ],
+                eveningStops: [
+                    { name: "LNCT College", time: "5:25 PM", coordinates: [23.2599, 77.4126], campusLocation: "NEAR THE STATIONARY" },
+                    { name: "Habibganj", time: "5:40 PM", coordinates: [23.2550, 77.4150] },
+                    { name: "Bairagarh Main", time: "5:55 PM", coordinates: [23.2700, 77.4150] },
+                    { name: "Chhola Road", time: "6:10 PM", coordinates: [23.2689, 77.4133] }
+                ]
+            },
+            "MP 04 M E 7890": {
+                name: "Bus #MP 04 M E 7890 - Southern Route",
+                route: "Habibganj → LNCT College",
+                capacity: 45,
+                status: "on-time",
+                currentLocation: [23.2550, 77.4150], // Habibganj
+                currentStopIndex: 0,
+                speed: 32, // km/h
+                stops: [
+                    { name: "Habibganj", time: "7:15 AM", coordinates: [23.2550, 77.4150] },
+                    { name: "MP Nagar Zone 1", time: "7:25 AM", coordinates: [23.2350, 77.4350] },
+                    { name: "10 No. Market", time: "7:35 AM", coordinates: [23.2400, 77.4200] },
+                    { name: "LNCT College", time: "7:50 AM", coordinates: [23.2599, 77.4126], campusLocation: "AT SIDE OF ARYA BHATT AUDITORIUM" }
+                ],
+                eveningStops: [
+                    { name: "LNCT College", time: "5:35 PM", coordinates: [23.2599, 77.4126], campusLocation: "AT SIDE OF ARYA BHATT AUDITORIUM" },
+                    { name: "10 No. Market", time: "5:50 PM", coordinates: [23.2400, 77.4200] },
+                    { name: "MP Nagar Zone 1", time: "6:00 PM", coordinates: [23.2350, 77.4350] },
+                    { name: "Habibganj", time: "6:10 PM", coordinates: [23.2550, 77.4150] }
+                ]
+            },
+            "MP 04 M F 2345": {
+                name: "Bus #MP 04 M F 2345 - Eastern Route",
+                route: "TT Nagar → LNCT College",
+                capacity: 40,
+                status: "on-time",
+                currentLocation: [23.2500, 77.4100], // TT Nagar
+                currentStopIndex: 0,
+                speed: 30, // km/h
+                stops: [
+                    { name: "TT Nagar", time: "7:20 AM", coordinates: [23.2500, 77.4100] },
+                    { name: "New Market", time: "7:30 AM", coordinates: [23.2465, 77.4119] },
+                    { name: "DB Mall", time: "7:40 AM", coordinates: [23.2344, 77.4346] },
+                    { name: "LNCT College", time: "7:55 AM", coordinates: [23.2599, 77.4126], campusLocation: "NEAR MANDIR" }
+                ],
+                eveningStops: [
+                    { name: "LNCT College", time: "5:45 PM", coordinates: [23.2599, 77.4126], campusLocation: "NEAR MANDIR" },
+                    { name: "DB Mall", time: "6:00 PM", coordinates: [23.2344, 77.4346] },
+                    { name: "New Market", time: "6:10 PM", coordinates: [23.2465, 77.4119] },
+                    { name: "TT Nagar", time: "6:20 PM", coordinates: [23.2500, 77.4100] }
+                ]
+            },
+            "MP 04 M G 6789": {
+                name: "Bus #MP 04 M G 6789 - Indrapuri Route",
+                route: "Indrapuri → LNCT College",
+                capacity: 50,
+                status: "on-time",
+                currentLocation: [23.2850, 77.3800], // Indrapuri Sector A
+                currentStopIndex: 0,
+                speed: 30, // km/h
+                stops: [
+                    { name: "Indrapuri Sector A", time: "6:45 AM", coordinates: [23.2850, 77.3800] },
+                    { name: "Indrapuri Sector B", time: "6:50 AM", coordinates: [23.2830, 77.3820] },
+                    { name: "Indrapuri Sector C", time: "6:55 AM", coordinates: [23.2810, 77.3840] },
+                    { name: "Bairagarh", time: "7:10 AM", coordinates: [23.2700, 77.4150] },
+                    { name: "LNCT College", time: "7:40 AM", coordinates: [23.2599, 77.4126], campusLocation: "AT SIDE OF LNCT E BACKSIDE" }
+                ],
+                eveningStops: [
+                    { name: "LNCT College", time: "5:50 PM", coordinates: [23.2599, 77.4126], campusLocation: "AT SIDE OF LNCT E BACKSIDE" },
+                    { name: "Bairagarh", time: "6:10 PM", coordinates: [23.2700, 77.4150] },
+                    { name: "Indrapuri Sector C", time: "6:25 PM", coordinates: [23.2810, 77.3840] },
+                    { name: "Indrapuri Sector B", time: "6:30 PM", coordinates: [23.2830, 77.3820] },
+                    { name: "Indrapuri Sector A", time: "6:35 PM", coordinates: [23.2850, 77.3800] }
+                ]
+            },
+            "MP 04 M H 0123": {
+                name: "Bus #MP 04 M H 0123 - Piplani Route",
+                route: "Piplani → LNCT College",
+                capacity: 45,
+                status: "on-time",
+                currentLocation: [23.2950, 77.4300], // Piplani Main
+                currentStopIndex: 0,
+                speed: 28, // km/h
+                stops: [
+                    { name: "Piplani Main", time: "7:00 AM", coordinates: [23.2950, 77.4300] },
+                    { name: "Piplani Housing Board", time: "7:05 AM", coordinates: [23.2930, 77.4320] },
+                    { name: "Aanand Nagar", time: "7:15 AM", coordinates: [23.2900, 77.4200] },
+                    { name: "Bairagarh", time: "7:25 AM", coordinates: [23.2700, 77.4150] },
+                    { name: "LNCT College", time: "7:45 AM", coordinates: [23.2599, 77.4126], campusLocation: "NEAR THE STATIONARY" }
+                ],
+                eveningStops: [
+                    { name: "LNCT College", time: "5:55 PM", coordinates: [23.2599, 77.4126], campusLocation: "NEAR THE STATIONARY" },
+                    { name: "Bairagarh", time: "6:10 PM", coordinates: [23.2700, 77.4150] },
+                    { name: "Aanand Nagar", time: "6:20 PM", coordinates: [23.2900, 77.4200] },
+                    { name: "Piplani Housing Board", time: "6:25 PM", coordinates: [23.2930, 77.4320] },
+                    { name: "Piplani Main", time: "6:30 PM", coordinates: [23.2950, 77.4300] }
+                ]
+            },
+            "MP 04 M I 4567": {
+                name: "Bus #MP 04 M I 4567 - Kolar Route",
+                route: "Kolar → LNCT College",
+                capacity: 40,
+                status: "on-time",
+                currentLocation: [23.2200, 77.4500], // Kolar Main
+                currentStopIndex: 0,
+                speed: 32, // km/h
+                stops: [
+                    { name: "Kolar Main", time: "7:10 AM", coordinates: [23.2200, 77.4500] },
+                    { name: "Kolar Road", time: "7:15 AM", coordinates: [23.2250, 77.4450] },
+                    { name: "Hoshangabad Road", time: "7:25 AM", coordinates: [23.2350, 77.4400] },
+                    { name: "MP Nagar", time: "7:35 AM", coordinates: [23.2350, 77.4350] },
+                    { name: "LNCT College", time: "7:55 AM", coordinates: [23.2599, 77.4126], campusLocation: "MAIN GATE SIDE OF LNCT E" }
+                ],
+                eveningStops: [
+                    { name: "LNCT College", time: "6:00 PM", coordinates: [23.2599, 77.4126], campusLocation: "MAIN GATE SIDE OF LNCT E" },
+                    { name: "MP Nagar", time: "6:15 PM", coordinates: [23.2350, 77.4350] },
+                    { name: "Hoshangabad Road", time: "6:25 PM", coordinates: [23.2350, 77.4400] },
+                    { name: "Kolar Road", time: "6:35 PM", coordinates: [23.2250, 77.4450] },
+                    { name: "Kolar Main", time: "6:40 PM", coordinates: [23.2200, 77.4500] }
+                ]
+            },
+            "MP 04 M J 8901": {
+                name: "Bus #MP 04 M J 8901 - Aanand Nagar Route",
+                route: "Aanand Nagar → LNCT College",
+                capacity: 45,
+                status: "on-time",
+                currentLocation: [23.2900, 77.4200], // Aanand Nagar
+                currentStopIndex: 0,
+                speed: 30, // km/h
+                stops: [
+                    { name: "Aanand Nagar", time: "7:15 AM", coordinates: [23.2900, 77.4200] },
+                    { name: "Piplani", time: "7:20 AM", coordinates: [23.2950, 77.4300] },
+                    { name: "Bairagarh", time: "7:30 AM", coordinates: [23.2700, 77.4150] },
+                    { name: "LNCT College", time: "7:50 AM", coordinates: [23.2599, 77.4126], campusLocation: "AT THE SIDE OF BOYS HOSTEL" }
+                ],
+                eveningStops: [
+                    { name: "LNCT College", time: "6:05 PM", coordinates: [23.2599, 77.4126], campusLocation: "AT THE SIDE OF BOYS HOSTEL" },
+                    { name: "Bairagarh", time: "6:20 PM", coordinates: [23.2700, 77.4150] },
+                    { name: "Piplani", time: "6:30 PM", coordinates: [23.2950, 77.4300] },
+                    { name: "Aanand Nagar", time: "6:35 PM", coordinates: [23.2900, 77.4200] }
+                ]
+            }
+        };
+
+        // DOM Elements
+        const loginForm = document.getElementById('loginForm');
+        const studentLoginBtn = document.getElementById('studentLoginBtn');
+        const adminLoginBtn = document.getElementById('adminLoginBtn');
+        const studentTab = document.getElementById('studentTab');
+        const adminTab = document.getElementById('adminTab');
+        const loginTitle = document.getElementById('loginTitle');
+        const loginSubtitle = document.getElementById('loginSubtitle');
+        const userIdLabel = document.getElementById('userIdLabel');
+        const userId = document.getElementById('userId');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginFooter = document.getElementById('loginFooter');
+        
+        // Student Dashboard Elements
+        const studentName = document.getElementById('studentName');
+        const busList = document.getElementById('busList');
+        const noResults = document.getElementById('noResults');
+        const pickupLocation = document.getElementById('pickupLocation');
+        const dropLocation = document.getElementById('dropLocation');
+        const swapLocations = document.getElementById('swapLocations');
+        const findRouteBtn = document.getElementById('findRouteBtn');
+        const trackAllBuses = document.getElementById('trackAllBuses');
+        const trackSelectedBus = document.getElementById('trackSelectedBus');
+        
+        // Admin Dashboard Elements
+        const adminName = document.getElementById('adminName');
+        const busManagementList = document.getElementById('busManagementList');
+        const addBusBtn = document.getElementById('addBusBtn');
+        const simulateMovementBtn = document.getElementById('simulateMovementBtn');
+        const busModal = document.getElementById('busModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const busForm = document.getElementById('busForm');
+        const closeModal = document.getElementById('closeModal');
+        const cancelBusBtn = document.getElementById('cancelBusBtn');
+        const saveBusBtn = document.getElementById('saveBusBtn');
+        const busCampusLocation = document.getElementById('busCampusLocation');
+        const stopsContainer = document.getElementById('stopsContainer');
+        const addStopBtn = document.getElementById('addStopBtn');
+        const addStudentBtn = document.getElementById('addStudentBtn');
+        const studentManagementList = document.getElementById('studentManagementList');
+        const studentModal = document.getElementById('studentModal');
+        const closeStudentModal = document.getElementById('closeStudentModal');
+        const cancelStudentBtn = document.getElementById('cancelStudentBtn');
+        const studentForm = document.getElementById('studentForm');
+        
+        // Live Tracking Elements
+        const busNumberInput = document.getElementById('busNumberInput');
+        const trackBusBtn = document.getElementById('trackBusBtn');
+        const busInfoContainer = document.getElementById('busInfoContainer');
+        
+        // Mobile Navigation
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileNav = document.getElementById('mobileNav');
+        const mobileStudentLoginLink = document.getElementById('mobileStudentLoginLink');
+        const mobileAdminLoginLink = document.getElementById('mobileAdminLoginLink');
+
+        // Notification Elements
+        const notificationContainer = document.getElementById('notificationContainer');
+        const arrivalAlerts = document.getElementById('arrivalAlerts');
+        const delayAlerts = document.getElementById('delayAlerts');
+        const routeAlerts = document.getElementById('routeAlerts');
+        const warningPopup = document.getElementById('warningPopup');
+        const warningPopupMessage = document.getElementById('warningPopupMessage');
+        const warningPopupClose = document.getElementById('warningPopupClose');
+
+        // Map variables
+        let studentMap;
+        let liveTrackingMap;
+        let routeLayer, markers = [], busMarkers = [];
+        let selectedBusId = null;
+        let isTrackingAll = true;
+        let simulationInterval = null;
+
+        busCampusLocation.innerHTML = `
+            <option value="">Select Campus Drop Location</option>
+            ${Object.keys(lnctCampusLocations).map(location => `<option value="${location}">${location}</option>`).join('')}
+        `;
+
+        // Current user
+        let currentUser = null;
+        let adminBuses = [];
+        let adminStudents = [];
+
+        // Initialize Student Map
+        function initStudentMap() {
+            if (studentMap) {
+                studentMap.remove();
+            }
+            studentMap = L.map('studentMap').setView([23.2599, 77.4126], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(studentMap);
+        }
+
+        // Initialize Live Tracking Map
+        function initLiveTrackingMap() {
+            if (liveTrackingMap) {
+                liveTrackingMap.remove();
+            }
+            liveTrackingMap = L.map('liveTrackingMap').setView([23.2599, 77.4126], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(liveTrackingMap);
+        }
+
+        // NOTIFICATION SYSTEM
+
+        // Show notification
+        function showNotification(title, message, type = 'info', duration = 5000) {
+            // Check if user has enabled this type of notification
+            if (type === 'success' && !arrivalAlerts.checked) return;
+            if (type === 'warning' && !delayAlerts.checked) return;
+            if (type === 'error' && !routeAlerts.checked) return;
+            
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <div class="notification-icon">
+                    <i class="fas fa-${type === 'info' ? 'info' : type === 'success' ? 'check' : type === 'warning' ? 'exclamation-triangle' : 'exclamation-circle'}"></i>
+                </div>
+                <div class="notification-content">
+                    <div class="notification-title">${title}</div>
+                    <div class="notification-message">${message}</div>
+                </div>
+                <button class="notification-close">&times;</button>
+            `;
+            
+            notificationContainer.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            // Close button
+            notification.querySelector('.notification-close').addEventListener('click', () => {
+                closeNotification(notification);
+            });
+            
+            // Auto close after duration
+            if (duration > 0) {
+                setTimeout(() => {
+                    closeNotification(notification);
+                }, duration);
+            }
+            
+            return notification;
+        }
+
+        // Close notification
+        function closeNotification(notification) {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        }
+
+        function showWarningPopup(message) {
+            warningPopupMessage.textContent = message;
+            warningPopup.classList.add('active');
+        }
+
+        function closeWarningPopup() {
+            warningPopup.classList.remove('active');
+        }
+
+        // REAL-TIME LOCATION TRACKING
+
+        // Update bus positions on map
+        function updateBusPositions() {
+            // Clear existing bus markers
+            busMarkers.forEach(marker => studentMap.removeLayer(marker));
+            busMarkers = [];
+            
+            Object.keys(busData).forEach(busId => {
+                const bus = busData[busId];
+                
+                // Only show selected bus if tracking is enabled for it
+                if (!isTrackingAll && busId !== selectedBusId) return;
+                
+                // Create bus icon
+                const busIcon = L.divIcon({
+                    className: 'bus-marker',
+                    html: `<div style="background: ${bus.status === 'on-time' ? '#10b981' : '#ef4444'}; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 10px;"><i class="fas fa-bus"></i></div>`,
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 10]
+                });
+                
+                // Add marker to map
+                const marker = L.marker(bus.currentLocation, { icon: busIcon })
+                    .addTo(studentMap)
+                    .bindPopup(`
+                        <b>${bus.name}</b><br>
+                        Status: ${bus.status === 'on-time' ? 'On Time' : 'Delayed'}<br>
+                        Next Stop: ${bus.stops[bus.currentStopIndex].name}<br>
+                        Speed: ${bus.speed} km/h
+                    `);
+                
+                busMarkers.push(marker);
+            });
+            
+            // Fit map to show all tracked buses
+            if (busMarkers.length > 0) {
+                const group = new L.featureGroup(busMarkers);
+                studentMap.fitBounds(group.getBounds().pad(0.1));
+            }
+        }
+
+        // Simulate bus movement
+        function simulateBusMovement() {
+            Object.keys(busData).forEach(busId => {
+                const bus = busData[busId];
+                const currentStop = bus.stops[bus.currentStopIndex];
+                const nextStopIndex = (bus.currentStopIndex + 1) % bus.stops.length;
+                const nextStop = bus.stops[nextStopIndex];
+                
+                // Calculate direction vector
+                const dx = nextStop.coordinates[1] - bus.currentLocation[1];
+                const dy = nextStop.coordinates[0] - bus.currentLocation[0];
+                
+                // Calculate distance to next stop
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                // If close to next stop, move to next stop
+                if (distance < 0.001) {
+                    bus.currentStopIndex = nextStopIndex;
+                    bus.currentLocation = [...nextStop.coordinates];
+                    
+                    // Show notification for bus arrival
+                    if (currentUser && currentUser.type === 'student') {
+                        showNotification(
+                            'Bus Arrival', 
+                            `${bus.name} has arrived at ${nextStop.name}`, 
+                            'success'
+                        );
+                    }
+                } else {
+                    // Move towards next stop
+                    const step = 0.0001 * (bus.speed / 30); // Adjust speed factor
+                    bus.currentLocation[0] += (dy / distance) * step;
+                    bus.currentLocation[1] += (dx / distance) * step;
+                }
+            });
+            
+            // Update map with new positions
+            updateBusPositions();
+            
+            // Update live tracking if active
+            if (liveTrackingMap && selectedBusId) {
+                updateLiveTrackingMap(selectedBusId);
+            }
+        }
+
+        // Start/stop simulation
+        function toggleSimulation() {
+            if (simulationInterval) {
+                clearInterval(simulationInterval);
+                simulationInterval = null;
+                simulateMovementBtn.innerHTML = '<i class="fas fa-play"></i> Simulate Movement';
+                simulateMovementBtn.classList.remove('btn-danger');
+                simulateMovementBtn.classList.add('btn-success');
+            } else {
+                simulationInterval = setInterval(simulateBusMovement, 1000);
+                simulateMovementBtn.innerHTML = '<i class="fas fa-stop"></i> Stop Simulation';
+                simulateMovementBtn.classList.remove('btn-success');
+                simulateMovementBtn.classList.add('btn-danger');
+                
+                // Show notification
+                showNotification(
+                    'Real-time Tracking Started', 
+                    'Bus positions are now being updated in real-time', 
+                    'info'
+                );
+            }
+        }
+
+        // STUDENT DASHBOARD FUNCTIONALITY
+
+        // Find buses between source and destination using the backend search API.
+        async function findBusesBetweenStops(source, destination) {
+            const query = new URLSearchParams({
+                source: source,
+                destination: destination
+            });
+
+            const response = await fetch(`/buses/search?${query.toString()}`);
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Unable to search buses');
+            }
+
+            return result.map(bus => {
+                const stops = bus.stops.map(stop => ({
+                    id: stop.id,
+                    name: stop.name,
+                    time: stop.time,
+                    coordinates: [stop.latitude, stop.longitude],
+                    campusLocation: stop.campusLocation
+                }));
+
+                return {
+                    id: bus.busNumber,
+                    dbId: bus.id,
+                    busNumber: bus.busNumber,
+                    name: bus.name,
+                    route: bus.route,
+                    source: bus.source,
+                    destination: bus.destination,
+                    pickupTime: bus.departureTime,
+                    dropTime: bus.arrivalTime,
+                    pickupIndex: stops.findIndex(stop => stop.name === bus.source),
+                    dropIndex: stops.findIndex(stop => stop.name === bus.destination),
+                    capacity: bus.capacity,
+                    status: bus.status,
+                    speed: bus.speed,
+                    currentStopIndex: 0,
+                    currentLocation: stops.length ? [...stops[0].coordinates] : [23.2599, 77.4126],
+                    campusLocation: bus.campusLocation,
+                    stops: stops
+                };
+            });
+        }
+
+        // Display buses in student dashboard
+        function displayBuses(buses, pickup, drop) {
+            busList.innerHTML = '';
+            
+            if (buses.length === 0) {
+                noResults.style.display = 'block';
+                busList.appendChild(noResults);
+                return;
+            }
+            
+            noResults.style.display = 'none';
+            
+            buses.forEach(bus => {
+                const busItem = document.createElement('div');
+                busItem.className = 'bus-item-dashboard';
+                busItem.setAttribute('data-bus-id', bus.id);
+                
+                const statusClass = bus.status === 'on-time' ? 'status-on-time' : 'status-delayed';
+                const statusText = bus.status === 'on-time' ? 'On Time' : 'Delayed';
+                
+                // Calculate ETA to pickup
+                const currentStopIndex = bus.currentStopIndex;
+                const pickupIndex = bus.pickupIndex;
+                let eta = "Calculating...";
+                
+                if (currentStopIndex <= pickupIndex) {
+                    const stopsRemaining = pickupIndex - currentStopIndex;
+                    eta = `ETA: ${stopsRemaining * 5} min`;
+                } else {
+                    eta = "Departed";
+                }
+                
+                // Get campus location if applicable
+                const campusLocation = bus.stops[pickupIndex].campusLocation || '';
+                
+                let stopsHTML = '';
+                bus.stops.forEach((stop, index) => {
+                    const isPickup = stop.name === pickup;
+                    const isDrop = stop.name === drop;
+                    const isCurrent = index === bus.currentStopIndex;
+                    const stopClass = isPickup || isDrop ? 'highlight-stop' : '';
+                    
+                    stopsHTML += `
+                        <div class="stop-item ${stopClass} ${isCurrent ? 'current-stop' : ''}">
+                            <i class="fas fa-${isCurrent ? 'play-circle' : 'map-pin'}"></i>
+                            <span>${stop.name} - ${stop.time}</span>
+                            ${isPickup ? '<i class="fas fa-arrow-up" style="color: var(--secondary); margin-left: 5px;"></i>' : ''}
+                            ${isDrop ? '<i class="fas fa-flag-checkered" style="color: var(--accent); margin-left: 5px;"></i>' : ''}
+                            ${isCurrent ? '<i class="fas fa-location-arrow" style="color: var(--primary); margin-left: 5px;"></i>' : ''}
+                        </div>
+                    `;
+                });
+                
+                busItem.innerHTML = `
+                    <div class="bus-icon-dashboard">
+                        <i class="fas fa-bus"></i>
+                    </div>
+                    <div class="bus-info-dashboard">
+                        <h4 class="animated-heading">${bus.name}</h4>
+                        <p>${bus.route}</p>
+                        <p class="bus-timing">Pickup: ${bus.pickupTime} | Drop: ${bus.dropTime}</p>
+                        <p class="bus-timing">${eta}</p>
+                        ${campusLocation ? `<p><span class="campus-location">${campusLocation}</span></p>` : ''}
+                        <div class="bus-stops">
+                            <h5>Route Stops:</h5>
+                            <div class="stop-list">
+                                ${stopsHTML}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bus-status-dashboard ${statusClass}">${statusText}</div>
+                `;
+                
+                // Add click event to track this bus
+                busItem.addEventListener('click', function() {
+                    selectedBusId = bus.id;
+                    isTrackingAll = false;
+                    trackSelectedBus.classList.add('active');
+                    trackAllBuses.classList.remove('active');
+                    updateBusPositions();
+                    
+                    showNotification(
+                        'Tracking Bus', 
+                        `Now tracking ${bus.name}`, 
+                        'info'
+                    );
+                });
+                
+                busList.appendChild(busItem);
+            });
+        }
+
+        // Update student map
+        function updateStudentMap(buses, pickup, drop) {
+            // Clear existing markers and routes
+            markers.forEach(marker => studentMap.removeLayer(marker));
+            markers = [];
+            
+            if (routeLayer) {
+                studentMap.removeLayer(routeLayer);
+            }
+            
+            if (buses.length === 0) return;
+            
+            // For simplicity, show the route of the first matching bus
+            const bus = buses[0];
+            const coordinates = bus.stops.map(stop => stop.coordinates);
+            
+            // Draw the route on map
+            routeLayer = L.polyline(coordinates, {
+                color: 'var(--primary)',
+                weight: 4,
+                opacity: 0.7,
+                smoothFactor: 1
+            }).addTo(studentMap);
+            
+            // Add markers for all stops
+            bus.stops.forEach((stop, index) => {
+                const isPickup = stop.name === pickup;
+                const isDrop = stop.name === drop;
+                const isCurrent = index === bus.currentStopIndex;
+                
+                let iconColor = 'gray';
+                if (isPickup) iconColor = 'green';
+                if (isDrop) iconColor = 'red';
+                if (isCurrent) iconColor = 'blue';
+                
+                const marker = L.marker(stop.coordinates)
+                    .addTo(studentMap)
+                    .bindPopup(`
+                        <b>${stop.name}</b><br>
+                        ${stop.time}<br>
+                        ${isPickup ? '🚩 Pickup Point' : ''}
+                        ${isDrop ? '🏁 Drop Point' : ''}
+                        ${isCurrent ? '📍 Current Location' : ''}
+                        ${stop.campusLocation ? `<br>Campus Location: ${stop.campusLocation}` : ''}
+                    `);
+                
+                markers.push(marker);
+                
+                // Open popup for pickup and drop points
+                if (isPickup || isDrop || isCurrent) {
+                    marker.openPopup();
+                }
+            });
+            
+            // Fit map to show the entire route
+            studentMap.fitBounds(routeLayer.getBounds().pad(0.1));
+        }
+
+        // Swap locations
+        swapLocations.addEventListener('click', function() {
+            const temp = pickupLocation.value;
+            pickupLocation.value = dropLocation.value;
+            dropLocation.value = temp;
+        });
+
+        // Find route
+        findRouteBtn.addEventListener('click', async function() {
+            const pickup = pickupLocation.value;
+            const drop = dropLocation.value;
+            
+            if (!pickup || !drop) {
+                showNotification('Error', 'Please select both source and destination', 'error');
+                return;
+            }
+            
+            if (pickup === drop) {
+                showNotification('Error', 'Source and destination cannot be the same', 'error');
+                return;
+            }
+            
+            try {
+                const matchingBuses = await findBusesBetweenStops(pickup, drop);
+                displayBuses(matchingBuses, pickup, drop);
+                updateStudentMap(matchingBuses, pickup, drop);
+                updateBusPositions();
+                
+                if (matchingBuses.length > 0) {
+                    showNotification(
+                        'Buses Found', 
+                        `Found ${matchingBuses.length} buses for your search`, 
+                        'success'
+                    );
+                } else {
+                    showNotification(
+                        'No Buses Found', 
+                        'No buses found for the selected source and destination', 
+                        'warning'
+                    );
+                }
+            } catch (error) {
+                showWarningPopup(error.message || 'Unable to search buses');
+            }
+        });
+
+        // Track all buses
+        trackAllBuses.addEventListener('click', function() {
+            isTrackingAll = true;
+            selectedBusId = null;
+            trackAllBuses.classList.add('active');
+            trackSelectedBus.classList.remove('active');
+            updateBusPositions();
+            
+            showNotification(
+                'Tracking All Buses', 
+                'Now tracking all active buses', 
+                'info'
+            );
+        });
+
+        // Track selected bus
+        trackSelectedBus.addEventListener('click', function() {
+            if (!selectedBusId) {
+                showNotification(
+                    'No Bus Selected', 
+                    'Please select a bus from the list first', 
+                    'warning'
+                );
+                return;
+            }
+            
+            isTrackingAll = false;
+            trackSelectedBus.classList.add('active');
+            trackAllBuses.classList.remove('active');
+            updateBusPositions();
+        });
+
+        // LIVE TRACKING FUNCTIONALITY
+
+        // Track bus by number
+        trackBusBtn.addEventListener('click', function() {
+            const busNumber = busNumberInput.value.trim().toUpperCase();
+            
+            if (!busNumber) {
+                showNotification('Error', 'Please enter a bus number', 'error');
+                return;
+            }
+            
+            if (!busData[busNumber]) {
+                showNotification('Error', `Bus ${busNumber} not found`, 'error');
+                return;
+            }
+            
+            displayBusInfo(busNumber);
+            updateLiveTrackingMap(busNumber);
+            
+            showNotification(
+                'Bus Found', 
+                `Tracking ${busData[busNumber].name}`, 
+                'success'
+            );
+        });
+
+        // Display bus information
+        function displayBusInfo(busNumber) {
+            const bus = busData[busNumber];
+            const statusClass = bus.status === 'on-time' ? 'status-on-time' : 'status-delayed';
+            const statusText = bus.status === 'on-time' ? 'On Time' : 'Delayed';
+            
+            // Get campus location if applicable
+            const campusLocation = bus.stops[bus.currentStopIndex].campusLocation || '';
+            
+            // Create stops timeline
+            let stopsTimelineHTML = '';
+            bus.stops.forEach((stop, index) => {
+                const isCurrent = index === bus.currentStopIndex;
+                const isPassed = index < bus.currentStopIndex;
+                const stopClass = isCurrent ? 'active' : isPassed ? 'passed' : '';
+                
+                stopsTimelineHTML += `
+                    <div class="stop-timeline-item">
+                        <div class="stop-circle ${stopClass}">
+                            ${index < bus.stops.length - 1 ? '<div class="stop-connector"></div>' : ''}
+                        </div>
+                        <div class="stop-name">${stop.name}</div>
+                        <div class="stop-time">${stop.time}</div>
+                    </div>
+                `;
+            });
+            
+            busInfoContainer.innerHTML = `
+                <div class="bus-info-card">
+                    <div class="bus-info-header">
+                        <h3 class="animated-heading">${bus.name}</h3>
+                        <div class="bus-status-dashboard ${statusClass}">${statusText}</div>
+                    </div>
+                    <div class="bus-details-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">Route</span>
+                            <span class="detail-value">${bus.route}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Capacity</span>
+                            <span class="detail-value">${bus.capacity} students</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Current Location</span>
+                            <span class="detail-value">${bus.stops[bus.currentStopIndex].name}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Speed</span>
+                            <span class="detail-value">${bus.speed} km/h</span>
+                        </div>
+                    </div>
+                    ${campusLocation ? `
+                    <div class="detail-item">
+                        <span class="detail-label">Campus Location</span>
+                        <span class="detail-value campus-location">${campusLocation}</span>
+                    </div>
+                    ` : ''}
+                    <div class="route-stops">
+                        <h4>Route Stops</h4>
+                        <div class="stops-timeline">
+                            ${stopsTimelineHTML}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Update live tracking map
+        function updateLiveTrackingMap(busNumber) {
+            const bus = busData[busNumber];
+            
+            // Clear existing layers
+            liveTrackingMap.eachLayer(function(layer) {
+                if (layer instanceof L.Marker || layer instanceof L.Polyline) {
+                    liveTrackingMap.removeLayer(layer);
+                }
+            });
+            
+            // Draw the route
+            const coordinates = bus.stops.map(stop => stop.coordinates);
+            const routeLayer = L.polyline(coordinates, {
+                color: 'var(--primary)',
+                weight: 4,
+                opacity: 0.7,
+                smoothFactor: 1
+            }).addTo(liveTrackingMap);
+            
+            // Add markers for all stops
+            bus.stops.forEach((stop, index) => {
+                const isCurrent = index === bus.currentStopIndex;
+                
+                let iconColor = 'gray';
+                if (isCurrent) iconColor = 'blue';
+                
+                const marker = L.marker(stop.coordinates)
+                    .addTo(liveTrackingMap)
+                    .bindPopup(`
+                        <b>${stop.name}</b><br>
+                        ${stop.time}<br>
+                        ${isCurrent ? '📍 Current Location' : ''}
+                        ${stop.campusLocation ? `<br>Campus Location: ${stop.campusLocation}` : ''}
+                    `);
+                
+                // Open popup for current location
+                if (isCurrent) {
+                    marker.openPopup();
+                }
+            });
+            
+            // Add bus marker
+            const busIcon = L.divIcon({
+                className: 'bus-marker',
+                html: `<div style="background: ${bus.status === 'on-time' ? '#10b981' : '#ef4444'}; width: 25px; height: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"><i class="fas fa-bus"></i></div>`,
+                iconSize: [25, 25],
+                iconAnchor: [12, 12]
+            });
+            
+            const busMarker = L.marker(bus.currentLocation, { icon: busIcon })
+                .addTo(liveTrackingMap)
+                .bindPopup(`
+                    <b>${bus.name}</b><br>
+                    Status: ${bus.status === 'on-time' ? 'On Time' : 'Delayed'}<br>
+                    Next Stop: ${bus.stops[bus.currentStopIndex].name}<br>
+                    Speed: ${bus.speed} km/h
+                `)
+                .openPopup();
+            
+            // Fit map to show the entire route
+            liveTrackingMap.fitBounds(routeLayer.getBounds().pad(0.1));
+        }
+
+        // ADMIN DASHBOARD FUNCTIONALITY
+
+        // Login Tab Switching
+        studentTab.addEventListener('click', function() {
+            studentTab.classList.add('active');
+            adminTab.classList.remove('active');
+            loginTitle.textContent = 'Student Login';
+            loginSubtitle.textContent = 'Enter your scholar ID and password';
+            userIdLabel.textContent = 'Scholar ID';
+            userId.placeholder = 'Enter your scholar ID';
+            loginBtn.textContent = 'Student Login';
+            loginFooter.innerHTML = 'First time here? <a href="#">Contact administrator</a>';
+        });
+
+        adminTab.addEventListener('click', function() {
+            adminTab.classList.add('active');
+            studentTab.classList.remove('active');
+            loginTitle.textContent = 'Admin Login';
+            loginSubtitle.textContent = 'Enter your admin ID and password';
+            userIdLabel.textContent = 'Admin ID';
+            userId.placeholder = 'Enter your admin ID';
+            loginBtn.textContent = 'Admin Login';
+            loginFooter.innerHTML = 'Need access? <a href="#">Contact system administrator</a>';
+        });
+
+        // Login Form Submission
+        loginForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const userType = studentTab.classList.contains('active') ? 'student' : 'admin';
+            const userIdValue = userId.value;
+            const passwordValue = document.getElementById('password').value;
+            
+            if (!userIdValue || !passwordValue) {
+                showNotification('Error', 'Please enter both ID and Password', 'error');
+                return;
+            }
+            
+            // Simple validation - in real app, this would be API call
+            if (userType === 'student') {
+                try {
+                    const response = await fetch('/api/student/login', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            scholarId: userIdValue,
+                            password: passwordValue
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        showWarningPopup(result.message || 'Please enter valid id or password');
+                        return;
+                    }
+
+                    currentUser = { type: 'student', name: result.studentName, id: result.scholarId };
+                    studentName.textContent = result.studentName;
+
+                    homePage.style.display = 'none';
+                    loginSection.style.display = 'none';
+                    studentDashboard.style.display = 'block';
+                    adminDashboard.style.display = 'none';
+                    liveTrackingSection.style.display = 'none';
+                    logoutBtn.style.display = 'block';
+
+                    initStudentMap();
+                    updateBusPositions();
+
+                    showNotification(
+                        'Login Successful',
+                        `Welcome back, ${result.studentName}!`,
+                        'success'
+                    );
+                } catch (error) {
+                    showWarningPopup('Unable to connect to student login service');
+                }
+            } else {
+                try {
+                    const response = await fetch('/api/admin/login', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            adminId: userIdValue,
+                            password: passwordValue
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        showWarningPopup(result.message || 'Please enter valid id or password');
+                        return;
+                    }
+
+                    currentUser = { type: 'admin', name: result.adminName, id: result.adminId };
+                    adminName.textContent = result.adminName;
+
+                    homePage.style.display = 'none';
+                    loginSection.style.display = 'none';
+                    studentDashboard.style.display = 'none';
+                    adminDashboard.style.display = 'block';
+                    liveTrackingSection.style.display = 'none';
+                    logoutBtn.style.display = 'block';
+
+                    await loadBusManagement();
+                    await loadStudentManagement();
+
+                    showNotification(
+                        'Admin Login',
+                        `Welcome to the admin dashboard, ${result.adminName}`,
+                        'info'
+                    );
+                } catch (error) {
+                    showWarningPopup('Unable to connect to admin login service');
+                }
+            }
+            
+            mobileNav.classList.remove('active');
+        });
+
+        // Load Bus Management for Admin
+        function mapApiBusToClient(bus) {
+            return {
+                id: bus.id,
+                busNumber: bus.busNumber,
+                name: bus.name,
+                route: bus.route,
+                capacity: bus.capacity,
+                campusLocation: bus.campusLocation,
+                status: bus.status,
+                speed: bus.speed,
+                currentStopIndex: 0,
+                currentLocation: bus.stops.length
+                    ? [bus.stops[0].latitude, bus.stops[0].longitude]
+                    : [23.2599, 77.4126],
+                stops: bus.stops.map(stop => ({
+                    id: stop.id,
+                    name: stop.name,
+                    time: stop.time,
+                    coordinates: [stop.latitude, stop.longitude],
+                    campusLocation: stop.campusLocation
+                }))
+            };
+        }
+
+        function syncBusDataFromAdminBuses() {
+            if (adminBuses.length === 0) {
+                return;
+            }
+
+            const synced = {};
+            adminBuses.forEach(bus => {
+                synced[bus.busNumber] = mapApiBusToClient(bus);
+            });
+            busData = synced;
+        }
+
+        async function loadBusManagement() {
+            try {
+                const response = await fetch('/api/admin/buses');
+                const result = await response.json();
+
+                if (!response.ok) {
+                    showWarningPopup('Unable to load bus management data');
+                    return;
+                }
+
+                adminBuses = result;
+                syncBusDataFromAdminBuses();
+            } catch (error) {
+                showWarningPopup('Unable to load bus management data');
+                return;
+            }
+
+            busManagementList.innerHTML = '';
+            
+            adminBuses.forEach(bus => {
+                const busCard = document.createElement('div');
+                busCard.className = 'bus-card';
+                
+                const statusClass = bus.status === 'on-time' ? 'status-on-time' : 
+                                 bus.status === 'delayed' ? 'status-delayed' : 'status-maintenance';
+                const statusText = bus.status === 'on-time' ? 'On Time' : 
+                                bus.status === 'delayed' ? 'Delayed' : 'Maintenance';
+                
+                let stopsHTML = '';
+                bus.stops.forEach(stop => {
+                    stopsHTML += `
+                        <div class="stop-item-management">
+                            <div class="stop-info">
+                                <span>${stop.name} - ${stop.time}</span>
+                                ${stop.campusLocation ? `<br><span class="campus-location">${stop.campusLocation}</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                busCard.innerHTML = `
+                    <div class="bus-card-header">
+                        <h4 class="animated-heading">${bus.name}</h4>
+                        <div class="bus-card-actions">
+                            <button class="action-btn edit-btn" data-bus="${bus.id}">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                            <button class="action-btn delete-btn" data-bus="${bus.id}">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bus-details">
+                        <p><strong>Route:</strong> ${bus.route}</p>
+                        <p><strong>Capacity:</strong> ${bus.capacity} students</p>
+                        <p><strong>Campus Drop Location:</strong> ${bus.campusLocation || 'LNCT Campus'}</p>
+                        <p><strong>Status:</strong> <span class="bus-status-dashboard ${statusClass}">${statusText}</span></p>
+                        <p><strong>Current Location:</strong> ${bus.currentLocation || 'N/A'}</p>
+                        <p><strong>Speed:</strong> ${bus.speed} km/h</p>
+                    </div>
+                    <div class="stops-list">
+                        <h5>Stops:</h5>
+                        ${stopsHTML}
+                    </div>
+                `;
+                
+                busManagementList.appendChild(busCard);
+            });
+            
+            // Add event listeners to edit and delete buttons
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const busId = Number(this.getAttribute('data-bus'));
+                    editBus(busId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const busId = Number(this.getAttribute('data-bus'));
+                    deleteBus(busId);
+                });
+            });
+        }
+
+        async function loadStudentManagement() {
+            try {
+                const response = await fetch('/api/admin/students');
+                const result = await response.json();
+
+                if (!response.ok) {
+                    showWarningPopup('Unable to load student management data');
+                    return;
+                }
+
+                adminStudents = result;
+            } catch (error) {
+                showWarningPopup('Unable to load student management data');
+                return;
+            }
+
+            studentManagementList.innerHTML = '';
+
+            adminStudents.forEach(student => {
+                const studentCard = document.createElement('div');
+                studentCard.className = 'student-card';
+                studentCard.innerHTML = `
+                    <div class="bus-card-header">
+                        <h4 class="animated-heading">${student.studentName}</h4>
+                        <div class="bus-card-actions">
+                            <button class="action-btn delete-btn delete-student-btn" data-student="${student.id}">
+                                <i class="fas fa-trash"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+                    <p><strong>Scholar ID:</strong> ${student.scholarId}</p>
+                    <p><strong>Status:</strong> ${student.active ? 'Active' : 'Inactive'}</p>
+                `;
+                studentManagementList.appendChild(studentCard);
+            });
+
+            document.querySelectorAll('.delete-student-btn').forEach(btn => {
+                btn.addEventListener('click', async function() {
+                    const studentId = Number(this.getAttribute('data-student'));
+                    await deleteStudent(studentId);
+                });
+            });
+        }
+
+        async function deleteStudent(studentId) {
+            const student = adminStudents.find(item => item.id === studentId);
+            if (!student) {
+                showWarningPopup('Student not found');
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to remove ${student.studentName}?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/admin/students/${studentId}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    showWarningPopup('Unable to remove student');
+                    return;
+                }
+
+                await loadStudentManagement();
+                showNotification('Student Removed', `${student.studentName} has been removed`, 'success');
+            } catch (error) {
+                showWarningPopup('Unable to remove student');
+            }
+        }
+
+        // Add New Bus
+        addBusBtn.addEventListener('click', function() {
+            modalTitle.textContent = 'Add New Bus';
+            busForm.reset();
+            // Generate a random bus number in the new format
+            document.getElementById('busNumber').value = generateBusNumber();
+            busCampusLocation.value = 'LNCT Campus';
+            stopsContainer.innerHTML = '';
+            addStopForm(); // Add one empty stop form
+            busModal.classList.add('active');
+        });
+
+        // Edit Bus
+        function editBus(busId) {
+            const bus = adminBuses.find(item => item.id === busId);
+            if (!bus) {
+                showWarningPopup('Bus not found');
+                return;
+            }
+            modalTitle.textContent = 'Edit Bus';
+            
+            document.getElementById('editBusId').value = busId;
+            document.getElementById('busNumber').value = bus.busNumber;
+            document.getElementById('busName').value = bus.name;
+            document.getElementById('busRoute').value = bus.route;
+            document.getElementById('busStatus').value = bus.status;
+            document.getElementById('busCapacity').value = bus.capacity;
+            busCampusLocation.value = bus.campusLocation || 'LNCT Campus';
+            
+            stopsContainer.innerHTML = '';
+            bus.stops.forEach(stop => {
+                addStopForm(stop.name, stop.time);
+            });
+            
+            busModal.classList.add('active');
+        }
+
+        // Delete Bus
+        async function deleteBus(busId) {
+            const bus = adminBuses.find(item => item.id === busId);
+            if (!bus) {
+                showWarningPopup('Bus not found');
+                return;
+            }
+
+            if (confirm(`Are you sure you want to delete ${bus.name}?`)) {
+                try {
+                    const response = await fetch(`/api/admin/buses/${busId}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (!response.ok) {
+                        let message = 'Unable to delete bus';
+                        try {
+                            const result = await response.json();
+                            message = result.message || message;
+                        } catch (error) {
+                            // Ignore non-JSON error bodies and show the default message.
+                        }
+                        showWarningPopup(message);
+                        return;
+                    }
+
+                    await loadBusManagement();
+                    showNotification('Bus Deleted', `${bus.name} has been deleted`, 'success');
+                } catch (error) {
+                    showWarningPopup('Unable to delete bus');
+                }
+            }
+        }
+
+        // Add Stop Form
+        function buildStopNameOptions(selectedStopName) {
+            const options = [...busStopOptions];
+            if (selectedStopName && !options.includes(selectedStopName)) {
+                options.unshift(selectedStopName);
+            }
+
+            return options
+                .map(stopName => `<option value="${stopName}" ${stopName === selectedStopName ? 'selected' : ''}>${stopName}</option>`)
+                .join('');
+        }
+
+        function updateCampusLocationField(stopForm) {
+            const stopNameInput = stopForm.querySelector('.stop-name');
+            const isLnctStop = stopNameInput.value.trim().toLowerCase() === 'lnct college';
+
+            if (isLnctStop && !busCampusLocation.value) {
+                busCampusLocation.value = 'LNCT Campus';
+            }
+        }
+
+        function addStopForm(name = '', time = '') {
+            const stopForm = document.createElement('div');
+            stopForm.className = 'stop-form';
+            stopForm.innerHTML = `
+                <div class="stop-form-header">
+                    <h5>Stop</h5>
+                    <button type="button" class="remove-stop">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <select class="form-control stop-name" required>
+                            <option value="">Select Stop Name</option>
+                            ${buildStopNameOptions(name)}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <input type="text" class="form-control stop-time" placeholder="Arrival Time" value="${time}" required>
+                    </div>
+                </div>
+            `;
+            
+            stopsContainer.appendChild(stopForm);
+            stopForm.querySelector('.stop-name').addEventListener('change', function() {
+                updateCampusLocationField(stopForm);
+            });
+            updateCampusLocationField(stopForm);
+            
+            // Add event listener to remove button
+            stopForm.querySelector('.remove-stop').addEventListener('click', function() {
+                if (stopsContainer.children.length > 1) {
+                    stopForm.remove();
+                } else {
+                    showNotification('Error', 'At least one stop is required', 'error');
+                }
+            });
+        }
+
+        // Add Stop Button
+        addStopBtn.addEventListener('click', function() {
+            addStopForm();
+        });
+
+        // Save Bus
+        busForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const busId = document.getElementById('editBusId').value;
+            const busNumber = document.getElementById('busNumber').value;
+            const busName = document.getElementById('busName').value;
+            const busRoute = document.getElementById('busRoute').value;
+            const busStatus = document.getElementById('busStatus').value;
+            const busCapacity = document.getElementById('busCapacity').value;
+            const selectedBusCampusLocation = busCampusLocation.value;
+            
+            // Collect stops
+            const stops = [];
+            document.querySelectorAll('.stop-form').forEach(form => {
+                const name = form.querySelector('.stop-name').value;
+                const time = form.querySelector('.stop-time').value;
+                if (name && time) {
+                    stops.push({
+                        stopName: name,
+                        arrivalTime: time
+                    });
+                }
+            });
+            
+            if (stops.length === 0) {
+                showNotification('Error', 'Please add at least one stop', 'error');
+                return;
+            }
+            
+            try {
+                const url = busId ? `/api/admin/buses/${busId}` : '/api/admin/buses';
+                const method = busId ? 'PUT' : 'POST';
+                const response = await fetch(url, {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        busNumber: busNumber,
+                        busName: busName,
+                        routeName: busRoute,
+                        status: busStatus,
+                        capacity: parseInt(busCapacity, 10),
+                        campusLocation: selectedBusCampusLocation,
+                        stops: stops
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    showWarningPopup(result.message || 'Unable to save bus');
+                    return;
+                }
+
+                busModal.classList.remove('active');
+                await loadBusManagement();
+                showNotification('Bus Saved', `${busName} has been saved successfully`, 'success');
+            } catch (error) {
+                showWarningPopup('Unable to save bus');
+            }
+        });
+
+        // Close Modal
+        closeModal.addEventListener('click', function() {
+            busModal.classList.remove('active');
+        });
+
+        cancelBusBtn.addEventListener('click', function() {
+            busModal.classList.remove('active');
+        });
+
+        addStudentBtn.addEventListener('click', function() {
+            studentForm.reset();
+            studentModal.classList.add('active');
+        });
+
+        closeStudentModal.addEventListener('click', function() {
+            studentModal.classList.remove('active');
+        });
+
+        cancelStudentBtn.addEventListener('click', function() {
+            studentModal.classList.remove('active');
+        });
+
+        studentForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            try {
+                const response = await fetch('/api/admin/students', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        scholarId: document.getElementById('studentScholarId').value,
+                        studentName: document.getElementById('studentFullName').value,
+                        password: document.getElementById('studentPassword').value
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    showWarningPopup(result.message || 'Unable to save student');
+                    return;
+                }
+
+                studentModal.classList.remove('active');
+                await loadStudentManagement();
+                showNotification('Student Added', `${result.studentName} has been added`, 'success');
+            } catch (error) {
+                showWarningPopup('Unable to save student');
+            }
+        });
+
+        // Dashboard Tabs
+        document.querySelectorAll('.dashboard-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                // Remove active class from all tabs
+                document.querySelectorAll('.dashboard-tab').forEach(t => t.classList.remove('active'));
+                // Add active class to clicked tab
+                this.classList.add('active');
+                
+                // Hide all tab contents
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                // Show corresponding tab content
+                const tabId = this.getAttribute('data-tab') + 'Tab';
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+
+        // Mobile menu toggle
+        mobileMenuBtn.addEventListener('click', function() {
+            mobileNav.classList.toggle('active');
+        });
+
+        // Close mobile menu when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.mobile-menu-btn') && !event.target.closest('.mobile-nav')) {
+                mobileNav.classList.remove('active');
+            }
+        });
+
+        // Student Login from mobile
+        mobileStudentLoginLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            studentTab.click();
+            homePage.style.display = 'none';
+            loginSection.style.display = 'flex';
+            studentDashboard.style.display = 'none';
+            adminDashboard.style.display = 'none';
+            liveTrackingSection.style.display = 'none';
+            mobileNav.classList.remove('active');
+        });
+
+        // Admin Login from mobile
+        mobileAdminLoginLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            adminTab.click();
+            homePage.style.display = 'none';
+            loginSection.style.display = 'flex';
+            studentDashboard.style.display = 'none';
+            adminDashboard.style.display = 'none';
+            liveTrackingSection.style.display = 'none';
+            mobileNav.classList.remove('active');
+        });
+
+        // Admin Login from hero
+        adminLoginBtn.addEventListener('click', function() {
+            adminTab.click();
+            homePage.style.display = 'none';
+            loginSection.style.display = 'flex';
+            studentDashboard.style.display = 'none';
+            adminDashboard.style.display = 'none';
+            liveTrackingSection.style.display = 'none';
+        });
+
+        // Student Login from hero
+        studentLoginBtn.addEventListener('click', function() {
+            studentTab.click();
+            homePage.style.display = 'none';
+            loginSection.style.display = 'flex';
+            studentDashboard.style.display = 'none';
+            adminDashboard.style.display = 'none';
+            liveTrackingSection.style.display = 'none';
+        });
+
+        // Logout
+        logoutBtn.addEventListener('click', function() {
+            currentUser = null;
+            showHome();
+            
+            // Stop simulation if running
+            if (simulationInterval) {
+                clearInterval(simulationInterval);
+                simulationInterval = null;
+            }
+            
+            showNotification('Logged Out', 'You have been successfully logged out', 'info');
+        });
+
+        // Simulate movement
+        simulateMovementBtn.addEventListener('click', toggleSimulation);
+        warningPopupClose.addEventListener('click', closeWarningPopup);
+        warningPopup.addEventListener('click', function(event) {
+            if (event.target === warningPopup) {
+                closeWarningPopup();
+            }
+        });
+
+        // Initialize
+        window.addEventListener('load', function() {
+            showLogin('admin');
+            
+            // Show welcome notification
+            setTimeout(() => {
+                showNotification(
+                    'Welcome to Vidhya Vahan', 
+                    'Track your college buses in real-time with our advanced system', 
+                    'info', 
+                    7000
+                );
+            }, 1000);
+        });
+
+        // Add one initial stop form when modal opens
+        addBusBtn.addEventListener('click', function() {
+            setTimeout(() => {
+                if (stopsContainer.children.length === 0) {
+                    addStopForm();
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>
